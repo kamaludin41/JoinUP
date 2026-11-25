@@ -43,7 +43,6 @@ export default function Register({ onLogin, setPage }) {
       setLoading(false);
     }
   }
-
   return (
     <main className="login-page">
       <section className="login-container">

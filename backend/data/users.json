@@ -19,5 +19,19 @@
     "email": "renaton@example.com",
     "password_hash": "cc83285ddc1557f5f8afa495a4d3b851:b8143feb8cb1e1d1a19715cdd3137f26484a3e96e419dfdab034d74d2b59e36d71694afb1c724ca20244114b42356d119feb0e10521ad109391e715b6865aee0",
     "interests": ""
+  },
+  {
+    "id": 9,
+    "name": "kamal",
+    "email": "kamal@example.com",
+    "password_hash": "c6a903add22ec7b3b7af859851389e89:fe7a8515ee60812bafadba7db9e061ef25bf649e6e5a41a9bb8e4a9da07d960ca854cb1b7738dd05257141559099d322d76c2faa88f8ffd154b4b2217a458a46",
+    "interests": ""
+  },
+  {
+    "id": 10,
+    "name": "Ankit",
+    "email": "ankitjr@example.com",
+    "password_hash": "eaf449476a5bde12b7e06fb716f85fce:aa791a070beff961fc3e55338dc9eb59a90cf50d2c75aad9f2a435139215c65316aa37cb8e7ef1916b709f1c336888c2ea1dbf0c4750f8b6a416159292b34825",
+    "interests": ""
   }
 ]
