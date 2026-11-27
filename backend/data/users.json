@@ -22,16 +22,16 @@
   },
   {
     "id": 9,
-    "name": "kamal",
-    "email": "kamal@example.com",
-    "password_hash": "c6a903add22ec7b3b7af859851389e89:fe7a8515ee60812bafadba7db9e061ef25bf649e6e5a41a9bb8e4a9da07d960ca854cb1b7738dd05257141559099d322d76c2faa88f8ffd154b4b2217a458a46",
+    "name": "Ranjit",
+    "email": "bhushalranjit@gmail.com",
+    "password_hash": "5c1510e6b35110cb4515d4f8431340da:2a867016d3d1a53c4d26594057dfd29ada6892c5f25fa2d8a09571377c364bd6e690dbf8bf407d249b7d6c398e6bccedcafabb2317c73af6a03b976d46fceabd",
     "interests": ""
   },
   {
     "id": 10,
-    "name": "Ankit",
+    "name": "ankit",
     "email": "ankitjr@example.com",
-    "password_hash": "eaf449476a5bde12b7e06fb716f85fce:aa791a070beff961fc3e55338dc9eb59a90cf50d2c75aad9f2a435139215c65316aa37cb8e7ef1916b709f1c336888c2ea1dbf0c4750f8b6a416159292b34825",
+    "password_hash": "0536ec8f4f7710a2c697b467f6ded70a:d489cf6c56522896492f32cfab4de4a46e7971a9f2231d2e028cfb68dac110cad925451de2913442ac928e76c871ecaf094709325aa03cfc9d3a5237aafcc16a",
     "interests": ""
   }
 ]
