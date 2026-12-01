@@ -1598,3 +1598,443 @@ h3 {
     font-size: 13px;
   }
 }
+
+/* =====================================
+   JOINUP - NEW PARTY HOMEPAGE
+   ===================================== */
+
+.hero {
+  position: relative;
+  min-height: 390px;
+  margin-top: 30px;
+  padding: 65px 35px;
+  border: none;
+  border-radius: 24px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background:
+    linear-gradient(90deg,
+      rgba(15, 8, 43, 0.78),
+      rgba(35, 10, 75, 0.52),
+      rgba(8, 13, 49, 0.70)),
+    url("/joinup-party-hero.png") center 48% / cover no-repeat;
+  box-shadow: 0 15px 40px rgba(48, 25, 100, 0.18);
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 850px;
+  margin: 0 auto;
+}
+
+.hero-tag {
+  display: inline-block;
+  margin-bottom: 18px;
+  padding: 9px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 1.2px;
+  backdrop-filter: blur(8px);
+}
+
+.hero h1 {
+  margin: 0 0 14px;
+  color: #ffffff;
+  font-size: clamp(34px, 5vw, 58px);
+  font-weight: 850;
+  line-height: 1.12;
+  letter-spacing: -1.8px;
+}
+
+.hero h1 span {
+  color: #c59aff;
+}
+
+.hero .hero-description {
+  max-width: 650px;
+  margin: 0 auto 27px;
+  color: #f0eaff;
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.hero-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 680px;
+  min-height: 65px;
+  margin: 0 auto;
+  padding: 7px 8px 7px 20px;
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50px;
+  box-sizing: border-box;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.22);
+}
+
+.hero-search-icon {
+  color: #5b4bdb;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.hero-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #25243b;
+  font-family: inherit;
+  font-size: 15px;
+}
+
+.hero-search input::placeholder {
+  color: #9292a2;
+}
+
+.hero-search button {
+  flex-shrink: 0;
+  min-height: 49px;
+  padding: 0 23px;
+  border: none;
+  border-radius: 40px;
+  background: linear-gradient(135deg, #8050f5, #5535d7);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.hero-search button:hover {
+  background: linear-gradient(135deg, #946bff, #6548e9);
+  transform: translateY(-2px);
+  box-shadow: 0 7px 18px rgba(91, 60, 220, 0.3);
+}
+
+.hero-search button span {
+  margin-left: 7px;
+  font-size: 18px;
+}
+
+.hero .hero-bottom-text {
+  margin: 18px 0 0;
+  color: #e8ddff;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.home-no-results {
+  margin-top: 25px;
+  padding: 25px;
+  border-radius: 14px;
+  background: #f6f3ff;
+  color: #6254a0;
+  text-align: center;
+}
+
+/* MOBILE HOMEPAGE */
+
+@media (max-width: 600px) {
+  .hero {
+    min-height: 370px;
+    margin-top: 20px;
+    padding: 40px 18px;
+    border-radius: 18px;
+    background-position: center;
+  }
+
+  .hero-tag {
+    font-size: 9px;
+    padding: 8px 12px;
+  }
+
+  .hero h1 {
+    font-size: 35px;
+    letter-spacing: -1px;
+  }
+
+  .hero .hero-description {
+    font-size: 14px;
+    margin-bottom: 22px;
+  }
+
+  .hero-search {
+    min-height: 58px;
+    gap: 8px;
+    padding: 6px 7px 6px 13px;
+  }
+
+  .hero-search input {
+    font-size: 12px;
+  }
+
+  .hero-search button {
+    min-height: 44px;
+    padding: 0 13px;
+    font-size: 11px;
+  }
+
+  .hero-search button span {
+    margin-left: 3px;
+  }
+
+  .hero-search-icon {
+    font-size: 23px;
+  }
+}
+
+.home-category-section {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 55px 0 75px;
+}
+
+/* Heading */
+
+.home-category-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 25px;
+  text-align: center;
+  margin-bottom: 38px;
+}
+
+.home-category-heading h2 {
+  font-size: clamp(26px, 3vw, 38px);
+  font-weight: 800;
+  color: #17133f;
+  margin: 0 0 10px;
+}
+
+.home-category-heading h2 span {
+  color: #7045ed;
+}
+
+.home-category-heading p {
+  color: #77718f;
+  font-size: 16px;
+  margin: 0;
+}
+
+.category-heading-line {
+  height: 2px;
+  flex: 1;
+  max-width: 170px;
+  background: linear-gradient(90deg,
+      transparent,
+      #a98afa);
+}
+
+/* Three cards */
+
+.home-category-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 25px;
+}
+
+.home-category-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  border: 1px solid #e9e2ff;
+  border-radius: 24px;
+  background: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(80, 48, 160, 0.10);
+  transition: transform 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.home-category-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 18px 38px rgba(103, 65, 220, 0.20);
+}
+
+.home-category-card:focus-visible {
+  outline: 3px solid #7045ed;
+  outline-offset: 4px;
+}
+
+/* Card images */
+
+.home-category-image {
+  min-height: 230px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+}
+
+.home-category-image::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg,
+      rgba(31, 16, 75, 0.05),
+      rgba(31, 16, 75, 0.45));
+}
+
+.home-category-card.sports .home-category-image {
+  background-image: url("https://img.magnific.com/photos-premium/groupe-amis-jouant-au-tennis-ensemble_1254870-16183.jpg?w=360");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.home-category-card.ai .home-category-image {
+  background-image: url("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQIRn49XNhzuKOFu3mmRre7zhh9QfHLq26oxPGbrbicJQ&s=10");
+
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.home-category-card.leisure .home-category-image {
+  background-image: url("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZv6hOV-pcz1SkX3grV2iC9h2N8HWUv65wmJWYJFm47A&s=10");
+
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* Category icons */
+
+.home-category-icon {
+  position: relative;
+  z-index: 1;
+  font-size: 75px;
+  filter: drop-shadow(0 8px 12px rgba(20, 10, 50, 0.3));
+  transition: transform 0.3s ease;
+}
+
+.home-category-card:hover .home-category-icon {
+  transform: scale(1.15);
+}
+
+/* Arrow */
+
+.home-category-arrow {
+  position: absolute;
+  z-index: 2;
+  right: 18px;
+  bottom: 17px;
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #6841e8;
+  font-size: 24px;
+  box-shadow: 0 4px 15px rgba(40, 20, 100, 0.18);
+  transition: background 0.3s ease,
+    color 0.3s ease;
+}
+
+.home-category-card:hover .home-category-arrow {
+  background: #7045ed;
+  color: white;
+}
+
+/* Card text */
+
+.home-category-info {
+  padding: 22px 24px 25px;
+}
+
+.home-category-info h3 {
+  font-size: 23px;
+  color: #211a48;
+  margin: 0 0 9px;
+  font-weight: 800;
+}
+
+.home-category-info p {
+  color: #77718f;
+  line-height: 1.6;
+  font-size: 14px;
+  margin: 0 0 17px;
+}
+
+.home-category-link {
+  color: #7045ed;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Search results */
+
+.home-search-results {
+  padding-top: 40px;
+  padding-bottom: 50px;
+}
+
+.home-no-results {
+  color: #77718f;
+  margin-top: 25px;
+}
+
+/* Mobile */
+
+@media (max-width: 768px) {
+  .home-category-section {
+    padding: 35px 0 50px;
+  }
+
+  .home-category-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .home-category-image {
+    min-height: 210px;
+  }
+
+  .home-category-heading {
+    gap: 10px;
+  }
+
+  .category-heading-line {
+    max-width: 35px;
+  }
+
+  .home-category-heading p {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .home-category-heading h2 {
+    font-size: 25px;
+  }
+
+  .home-category-info {
+    padding: 18px;
+  }
+
+  .home-category-info h3 {
+    font-size: 21px;
+  }
+}

@@ -1,7 +1,5 @@
-
 import { useState, useEffect } from "react";
 import Navbar from "./components/Navbar";
-import SearchBar from "./components/SearchBar";
 import Footer from "./components/Footer";
 
 import Home from "./pages/Home";
@@ -25,10 +23,15 @@ export default function App() {
   const [events, setEvents] = useState([]);
   const [favorites, setFavorites] = useState([]);
   const [search, setSearch] = useState("");
+
   const [page, setPage] = useState("home");
+  const [selectedCategory, setSelectedCategory] = useState("Kaikki");
+
   const [selectedEvent, setSelectedEvent] = useState(null);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   const [token, setToken] = useState(
     localStorage.getItem("token") || ""
   );
@@ -43,7 +46,7 @@ export default function App() {
     setPage("home");
   }
 
-  // Hae tapahtumat backendistä
+  // Load events from backend
   async function loadEvents() {
     try {
       setError("");
@@ -57,7 +60,9 @@ export default function App() {
       const data = await response.json();
 
       if (!Array.isArray(data)) {
-        throw new Error("Backend palautti virheelliset tapahtumatiedot.");
+        throw new Error(
+          "Backend palautti virheelliset tapahtumatiedot."
+        );
       }
 
       setEvents(data);
@@ -72,12 +77,12 @@ export default function App() {
     }
   }
 
-  // Hae tapahtumat, kun sivu avataan
+  // Load events when the app opens
   useEffect(() => {
     loadEvents();
   }, []);
 
-  // Hae kirjautunut käyttäjä
+  // Load logged-in user
   useEffect(() => {
     async function loadCurrentUser() {
       if (!token) {
@@ -101,24 +106,18 @@ export default function App() {
 
         const data = await response.json();
         setCurrentUser(data.user);
-      } catch (error) {
-        console.error("Käyttäjän hakeminen epäonnistui:", error);
+      } catch (err) {
+        console.error(
+          "Käyttäjän hakeminen epäonnistui:",
+          err
+        );
       }
     }
 
     loadCurrentUser();
   }, [token]);
 
-  // Hae tapahtumia hakusanalla
-  const filteredEvents = events.filter((event) =>
-    `${event.title || ""} ${event.description || ""} ${
-      event.category || ""
-    } ${event.location || ""}`
-      .toLowerCase()
-      .includes(search.toLowerCase())
-  );
-
-  // Lisää tai poista suosikki
+  // Add or remove favorite
   function toggleFavorite(event) {
     setFavorites((current) =>
       current.some((item) => item.id === event.id)
@@ -127,7 +126,7 @@ export default function App() {
     );
   }
 
-  // Tallenna uusi tapahtuma backendin kautta
+  // Create event
   async function createEvent(newEvent) {
     try {
       setError("");
@@ -165,7 +164,7 @@ export default function App() {
     }
   }
 
-  // Kirjautuminen
+  // Login
   function handleLogin(newToken) {
     localStorage.setItem("token", newToken);
     setToken(newToken);
@@ -173,6 +172,7 @@ export default function App() {
 
   return (
     <div className="app">
+
       <Navbar
         page={page}
         setPage={setPage}
@@ -197,6 +197,8 @@ export default function App() {
           </div>
         ) : (
           <>
+
+            {/* LOGIN */}
             {page === "login" && (
               <Login
                 onLogin={handleLogin}
@@ -204,6 +206,7 @@ export default function App() {
               />
             )}
 
+            {/* REGISTER */}
             {page === "register" && (
               <Register
                 onLogin={handleLogin}
@@ -211,29 +214,37 @@ export default function App() {
               />
             )}
 
+            {/* HOME */}
             {page === "home" && (
               <Home
-                events={filteredEvents}
+                events={events}
+                search={search}
+                setSearch={setSearch}
                 setPage={setPage}
-                setSelectedEvent={setSelectedEvent}
-                favorites={favorites}
-                toggleFavorite={toggleFavorite}
-              />
-            )}
-
-            {page === "events" && (
-              <Events
-                events={filteredEvents}
+                setSelectedCategory={setSelectedCategory}
                 onSelect={(event) => {
                   setSelectedEvent(event);
                   setPage("details");
                 }}
-                setSelectedEvent={setSelectedEvent}
-                favorites={favorites}
-                toggleFavorite={toggleFavorite}
               />
             )}
 
+            {/* EVENTS */}
+            {page === "events" && (
+              <Events
+                events={events}
+                search={search}
+                setSearch={setSearch}
+                selectedCategory={selectedCategory}
+                setSelectedCategory={setSelectedCategory}
+                onSelect={(event) => {
+                  setSelectedEvent(event);
+                  setPage("details");
+                }}
+              />
+            )}
+
+            {/* CREATE EVENT */}
             {page === "create" && (
               <CreateEvent
                 onCreate={createEvent}
@@ -241,6 +252,7 @@ export default function App() {
               />
             )}
 
+            {/* EVENT DETAILS */}
             {page === "details" && selectedEvent && (
               <EventDetails
                 event={selectedEvent}
@@ -253,10 +265,12 @@ export default function App() {
               />
             )}
 
+            {/* FAVORITES */}
             {page === "favorites" && (
               <Favorites favorites={favorites} />
             )}
 
+            {/* PROFILE */}
             {page === "profile" && (
               <Profile
                 currentUser={currentUser}
@@ -265,16 +279,20 @@ export default function App() {
               />
             )}
 
+            {/* MY EVENTS */}
             {page === "myevents" && (
               <Myevents token={token} />
             )}
 
+            {/* CONTACT */}
             {page === "contact" && <Contact />}
+
           </>
         )}
       </main>
 
       <Footer />
+
     </div>
   );
 }

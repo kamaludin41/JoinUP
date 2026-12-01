@@ -55,17 +55,6 @@
     "max_participants": 20
   },
   {
-    "id": 13,
-    "title": "Kokkausilta",
-    "description": "Yhteistä kokkausta ja hauskaa tekemistä.",
-    "location": "Helsinki",
-    "category": "Kokkaus",
-    "date": "2026-11-30",
-    "time": "18:00",
-    "organizer_id": 1,
-    "max_participants": 15
-  },
-  {
     "id": 14,
     "title": "Elokuvailta",
     "description": "Tule katsomaan elokuvaa ja tutustumaan uusiin ihmisiin!",
