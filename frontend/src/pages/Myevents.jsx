@@ -165,7 +165,17 @@ function Myevents({ token }) {
 
                   return (
                     <article className="event-card" key={registration.id}>
-                      <div className="event-emoji">{getEventEmoji(event)}</div>
+                      {event.image ? (
+                        <img
+                          src={`http://localhost:3001${event.image}`}
+                          alt={event.title}
+                          className="event-card-image"
+                        />
+                      ) : (
+                        <div className="event-emoji">
+                          {getEventEmoji(event)}
+                        </div>
+                      )}
 
                       <h2>{event.title}</h2>
                       <p>{event.description}</p>

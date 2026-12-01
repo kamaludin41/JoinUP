@@ -5,6 +5,8 @@ function CreateEvent({ onCreate, setPage }) {
   const [category, setCategory] = useState("Vapaa-aika");
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
+  const [image, setImage] = useState(null);
+  const [imagePreview, setImagePreview] = useState("");
 
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
@@ -13,6 +15,25 @@ function CreateEvent({ onCreate, setPage }) {
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  function handleImageChange(e) {
+    const file = e.target.files[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setError("Valitse kuvatiedosto.");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Kuvan koko saa olla enintään 5 MB.");
+      return;
+    }
+
+    setImage(file);
+    setImagePreview(URL.createObjectURL(file));
+    setError("");
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -38,6 +59,7 @@ function CreateEvent({ onCreate, setPage }) {
         time,
         endDate,
         endTime,
+        image,
       });
 
       setPage("events");
@@ -124,6 +146,25 @@ function CreateEvent({ onCreate, setPage }) {
           </div>
 
           {/* LOCATION */}
+          <div className="form-group">
+            <label htmlFor="event-image">Tapahtuman kansikuva</label>
+
+            <input
+              id="event-image"
+              type="file"
+              accept="image/*"
+              onChange={handleImageChange}
+            />
+
+            {imagePreview && (
+              <div className="event-image-preview">
+                <img
+                  src={imagePreview}
+                  alt="Tapahtuman kansikuvan esikatselu"
+                />
+              </div>
+            )}
+          </div>
           <div className="form-group">
             <label htmlFor="event-location">
               Paikka

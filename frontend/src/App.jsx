@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import Navbar from "./components/Navbar";
 import SearchBar from "./components/SearchBar";
@@ -29,9 +28,7 @@ export default function App() {
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [token, setToken] = useState(
-    localStorage.getItem("token") || ""
-  );
+  const [token, setToken] = useState(localStorage.getItem("token") || "");
 
   const [currentUser, setCurrentUser] = useState(null);
 
@@ -65,7 +62,7 @@ export default function App() {
       console.error("Tapahtumien haku epäonnistui:", err);
 
       setError(
-        "Tapahtumia ei voitu hakea. Tarkista, että backend toimii portissa 3001."
+        "Tapahtumia ei voitu hakea. Tarkista, että backend toimii portissa 3001.",
       );
     } finally {
       setLoading(false);
@@ -115,7 +112,7 @@ export default function App() {
       event.category || ""
     } ${event.location || ""}`
       .toLowerCase()
-      .includes(search.toLowerCase())
+      .includes(search.toLowerCase()),
   );
 
   // Lisää tai poista suosikki
@@ -123,36 +120,47 @@ export default function App() {
     setFavorites((current) =>
       current.some((item) => item.id === event.id)
         ? current.filter((item) => item.id !== event.id)
-        : [...current, event]
+        : [...current, event],
     );
   }
 
   // Tallenna uusi tapahtuma backendin kautta
+
   async function createEvent(newEvent) {
     try {
       setError("");
 
       if (!token) {
-        throw new Error(
-          "Kirjaudu sisään ennen tapahtuman luomista."
-        );
+        throw new Error("Kirjaudu sisään ennen tapahtuman luomista.");
+      }
+
+      const formData = new FormData();
+
+      formData.append("title", newEvent.title);
+      formData.append("category", newEvent.category);
+      formData.append("description", newEvent.description);
+      formData.append("location", newEvent.location);
+      formData.append("date", newEvent.date);
+      formData.append("time", newEvent.time);
+      formData.append("endDate", newEvent.endDate);
+      formData.append("endTime", newEvent.endTime);
+
+      if (newEvent.image) {
+        formData.append("image", newEvent.image);
       }
 
       const response = await fetch(EVENTS_URL, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(newEvent),
+        body: formData,
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.error || "Tapahtuman tallentaminen epäonnistui."
-        );
+        throw new Error(data.error || "Tapahtuman tallentaminen epäonnistui.");
       }
 
       await loadEvents();
@@ -198,17 +206,11 @@ export default function App() {
         ) : (
           <>
             {page === "login" && (
-              <Login
-                onLogin={handleLogin}
-                setPage={setPage}
-              />
+              <Login onLogin={handleLogin} setPage={setPage} />
             )}
 
             {page === "register" && (
-              <Register
-                onLogin={handleLogin}
-                setPage={setPage}
-              />
+              <Register onLogin={handleLogin} setPage={setPage} />
             )}
 
             {page === "home" && (
@@ -235,10 +237,7 @@ export default function App() {
             )}
 
             {page === "create" && (
-              <CreateEvent
-                onCreate={createEvent}
-                setPage={setPage}
-              />
+              <CreateEvent onCreate={createEvent} setPage={setPage} />
             )}
 
             {page === "details" && selectedEvent && (
@@ -253,9 +252,7 @@ export default function App() {
               />
             )}
 
-            {page === "favorites" && (
-              <Favorites favorites={favorites} />
-            )}
+            {page === "favorites" && <Favorites favorites={favorites} />}
 
             {page === "profile" && (
               <Profile
@@ -265,9 +262,7 @@ export default function App() {
               />
             )}
 
-            {page === "myevents" && (
-              <Myevents token={token} />
-            )}
+            {page === "myevents" && <Myevents token={token} />}
 
             {page === "contact" && <Contact />}
           </>

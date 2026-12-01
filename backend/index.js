@@ -1,10 +1,12 @@
 import dotenv from "dotenv";
 import express from "express";
+import multer from "multer";
 import cors from "cors";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  randomUUID,
   randomBytes,
   scrypt as scryptCallback,
   timingSafeEqual,
@@ -29,6 +31,42 @@ app.use(express.json());
 
 const PORT = Number(process.env.PORT || 3001);
 const DATA_DIR = path.join(__dirname, "data");
+const UPLOADS_DIR = path.join(__dirname, "uploads");
+
+// Luo uploads-kansion tarvittaessa
+await fs.mkdir(UPLOADS_DIR, { recursive: true });
+
+// Tarjoa kuvat selaimelle
+app.use("/uploads", express.static(UPLOADS_DIR));
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, UPLOADS_DIR);
+  },
+
+  filename: (req, file, cb) => {
+    const extension = path.extname(file.originalname).toLowerCase();
+
+    cb(null, `${randomUUID()}${extension}`);
+  },
+});
+
+const upload = multer({
+  storage,
+
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5 MB
+    files: 1,
+  },
+
+  fileFilter: (req, file, cb) => {
+    if (!file.mimetype.startsWith("image/")) {
+      return cb(new Error("Vain kuvatiedostot ovat sallittuja."));
+    }
+
+    cb(null, true);
+  },
+});
 
 const initialEvents = [];
 
@@ -72,21 +110,14 @@ async function readData(filename) {
   return JSON.parse(content);
 }
 
-
 async function writeData(filename, data) {
   const targetPath = filePath(filename);
 
- 
   const tempPath = `${targetPath}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`;
 
   try {
-    await fs.writeFile(
-      tempPath,
-      JSON.stringify(data, null, 2),
-      "utf8"
-    );
+    await fs.writeFile(tempPath, JSON.stringify(data, null, 2), "utf8");
 
-   
     await fs.rename(tempPath, targetPath);
   } catch (error) {
     await fs.unlink(tempPath).catch(() => {});
@@ -442,74 +473,80 @@ app.get("/api/auth/me", authenticateToken, async (req, res) => {
   }
 });
 
+app.post(
+  "/api/events",
+  authenticateToken,
+  upload.single("image"),
+  async (req, res) => {
+    try {
+      const {
+        title,
+        description,
+        location,
+        category,
+        date,
+        time,
+        endDate,
+        endTime,
+        max_participants,
+      } = req.body;
 
+      if (!title || !location || !category || !date || !time) {
+        return res.status(400).json({
+          error: "Täytä tapahtuman nimi, paikka, kategoria, päivä ja aika.",
+        });
+      }
 
-app.post("/api/events", authenticateToken, async (req, res) => {
-  try {
-    const {
-      title,
-      description,
-      location,
-      category,
-      date,
-      time,
-      max_participants,
-    } = req.body;
+      const events = await readData("events.json");
 
-    if (!title || !location || !category || !date || !time) {
-      return res.status(400).json({
-        error: "Täytä tapahtuman nimi, paikka, kategoria, päivä ja aika.",
+      const event = {
+        id: nextId(events),
+        title,
+        description: description || "",
+        location,
+        category,
+        date,
+        time,
+        endDate: endDate || "",
+        endTime: endTime || "",
+        image: req.file ? `/uploads/${req.file.filename}` : "",
+        organizer_id: req.user.id,
+        max_participants:
+          max_participants === "" ||
+          max_participants === null ||
+          max_participants === undefined
+            ? null
+            : Number(max_participants),
+      };
+
+      events.push(event);
+
+      await writeData("events.json", events);
+
+      res.status(201).json({
+        ...event,
+        participants: 0,
+      });
+    } catch (error) {
+      console.error("Tapahtuman tallennus epäonnistui:", error);
+
+      res.status(500).json({
+        error: "Tapahtuman tallennus epäonnistui",
       });
     }
-
-    const events = await readData("events.json");
-
-    const event = {
-      id: nextId(events),
-      title,
-      description: description || "",
-      location,
-      category,
-      date,
-      time,
-
-      
-      organizer_id: req.user.id,
-
-      max_participants:
-        max_participants === "" ||
-        max_participants === null ||
-        max_participants === undefined
-          ? null
-          : Number(max_participants),
-    };
-
-    events.push(event);
-    await writeData("events.json", events);
-
-    res.status(201).json({ ...event, participants: 0 });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({
-      error: "Tapahtuman tallennus epäonnistui",
-    });
-  }
-});
-
-
+  },
+);
 
 app.put("/api/events/:id", authenticateToken, async (req, res) => {
   try {
     const events = await readData("events.json");
     const eventId = Number(req.params.id);
 
-    const index = events.findIndex(
-      (event) => Number(event.id) === eventId
-    );
+    const index = events.findIndex((event) => Number(event.id) === eventId);
 
     if (index === -1) {
       return res.status(404).json({
-        error: "Tapahtumaa ei löydy."
+        error: "Tapahtumaa ei löydy.",
       });
     }
 
@@ -518,7 +555,7 @@ app.put("/api/events/:id", authenticateToken, async (req, res) => {
     // Only the event creator can edit
     if (Number(oldEvent.organizer_id) !== req.user.id) {
       return res.status(403).json({
-        error: "Vain tapahtuman järjestäjä voi muokata tapahtumaa."
+        error: "Vain tapahtuman järjestäjä voi muokata tapahtumaa.",
       });
     }
 
@@ -542,7 +579,7 @@ app.put("/api/events/:id", authenticateToken, async (req, res) => {
       !updatedEvent.time
     ) {
       return res.status(400).json({
-        error: "Pakollisia kenttiä puuttuu."
+        error: "Pakollisia kenttiä puuttuu.",
       });
     }
 
@@ -551,27 +588,21 @@ app.put("/api/events/:id", authenticateToken, async (req, res) => {
     await writeData("events.json", events);
 
     res.json(updatedEvent);
-
   } catch (error) {
     console.error("Tapahtuman muokkaus epäonnistui:", error);
 
     res.status(500).json({
-      error: "Tapahtuman muokkaus epäonnistui."
+      error: "Tapahtuman muokkaus epäonnistui.",
     });
   }
 });
-
-
-
 
 app.delete("/api/events/:id", authenticateToken, async (req, res) => {
   try {
     const eventId = Number(req.params.id);
     const events = await readData("events.json");
 
-    const event = events.find(
-      (item) => Number(item.id) === eventId
-    );
+    const event = events.find((item) => Number(item.id) === eventId);
 
     if (!event) {
       return res.status(404).json({
@@ -587,13 +618,13 @@ app.delete("/api/events/:id", authenticateToken, async (req, res) => {
     }
 
     const remainingEvents = events.filter(
-      (item) => Number(item.id) !== eventId
+      (item) => Number(item.id) !== eventId,
     );
 
     const registrations = await readData("registrations.json");
 
     const remainingRegistrations = registrations.filter(
-      (r) => Number(r.event_id) !== eventId
+      (r) => Number(r.event_id) !== eventId,
     );
 
     await writeData("events.json", remainingEvents);
@@ -607,7 +638,6 @@ app.delete("/api/events/:id", authenticateToken, async (req, res) => {
     });
   }
 });
-
 
 // Ilmoittaudu tapahtumaan
 // Tarkistaa, onko kirjautunut käyttäjä ilmoittautunut tapahtumaan

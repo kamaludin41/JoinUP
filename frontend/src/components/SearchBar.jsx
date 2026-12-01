@@ -1,4 +1,3 @@
-
 export default function SearchBar({ search, setSearch }) {
   return (
     <div className="search-bar">

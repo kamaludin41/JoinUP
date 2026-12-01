@@ -100,5 +100,11 @@
     "user_id": 10,
     "event_id": 18,
     "registered_at": "2026-11-25T10:55:38.632Z"
+  },
+  {
+    "id": 30,
+    "user_id": 10,
+    "event_id": 97,
+    "registered_at": "2026-12-01T09:41:04.362Z"
   }
 ]
