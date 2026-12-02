@@ -141,5 +141,49 @@
     "time": "17:00",
     "organizer_id": 1,
     "max_participants": 20
+  },
+  {
+    "id": 91,
+    "title": "kamal ",
+    "description": "sdsad",
+    "location": "dsad",
+    "category": "Pelit",
+    "date": "2026-12-02",
+    "time": "14:04",
+    "organizer_id": 8,
+    "max_participants": null
+  },
+  {
+    "id": 92,
+    "title": "kamal ",
+    "description": "wqA",
+    "location": "SADAS",
+    "category": "Pelit",
+    "date": "2026-12-02",
+    "time": "18:01",
+    "organizer_id": 8,
+    "max_participants": null
+  },
+  {
+    "id": 93,
+    "title": "lauta peli",
+    "description": "ASDA",
+    "location": "ASDSAD",
+    "category": "Pelit",
+    "date": "2026-12-02",
+    "time": "16:06",
+    "organizer_id": 8,
+    "max_participants": null
+  },
+  {
+    "id": 94,
+    "title": "kamal ",
+    "description": "DSFS",
+    "location": "DSDS",
+    "category": "Pelit",
+    "date": "2026-12-02",
+    "time": "16:02",
+    "organizer_id": 8,
+    "max_participants": null
   }
 ]

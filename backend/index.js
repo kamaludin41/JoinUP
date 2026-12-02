@@ -3,6 +3,7 @@ import express from "express";
 import cors from "cors";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { getMainCategory } from "../frontend/src/utils/eventCategories.js";
 import { fileURLToPath } from "node:url";
 import {
   randomBytes,
@@ -14,14 +15,12 @@ import {
 import { promisify } from "node:util";
 dotenv.config();
 
-
-
 const scrypt = promisify(scryptCallback);
 const JWT_SECRET = process.env.JWT_SECRET;
+
 if (!JWT_SECRET) {
   throw new Error("JWT_SECRET puuttuu .env-tiedostosta.");
 }
-
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -64,7 +63,7 @@ async function ensureDataFiles() {
       await fs.writeFile(
         filePath(filename),
         JSON.stringify(data, null, 2),
-        "utf8",
+        "utf8"
       );
     }
   }
@@ -75,11 +74,9 @@ async function readData(filename) {
   return JSON.parse(content);
 }
 
-
 async function writeData(filename, data) {
   const targetPath = filePath(filename);
 
- 
   const tempPath = `${targetPath}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`;
 
   try {
@@ -89,7 +86,6 @@ async function writeData(filename, data) {
       "utf8"
     );
 
-   
     await fs.rename(tempPath, targetPath);
   } catch (error) {
     await fs.unlink(tempPath).catch(() => {});
@@ -136,6 +132,7 @@ async function deleteUnregisteredPastEvents() {
     await writeData("events.json", remainingEvents);
   }
 }
+
 // Rekisteröidy
 app.post("/api/auth/register", async (req, res) => {
   try {
@@ -164,7 +161,7 @@ app.post("/api/auth/register", async (req, res) => {
     const normalizedEmail = email.trim().toLowerCase();
 
     const existingUser = users.find(
-      (user) => user.email?.trim().toLowerCase() === normalizedEmail,
+      (user) => user.email?.trim().toLowerCase() === normalizedEmail
     );
 
     if (existingUser) {
@@ -198,6 +195,7 @@ app.post("/api/auth/register", async (req, res) => {
     });
   } catch (error) {
     console.error("Rekisteröityminen epäonnistui:", error);
+
     res.status(500).json({
       error: "Rekisteröityminen epäonnistui.",
     });
@@ -226,7 +224,7 @@ app.post("/api/auth/login", async (req, res) => {
     const normalizedEmail = email.trim().toLowerCase();
 
     const user = users.find(
-      (item) => item.email?.toLowerCase() === normalizedEmail,
+      (item) => item.email?.toLowerCase() === normalizedEmail
     );
 
     if (!user || !user.password_hash) {
@@ -235,7 +233,10 @@ app.post("/api/auth/login", async (req, res) => {
       });
     }
 
-    const passwordIsValid = await verifyPassword(password, user.password_hash);
+    const passwordIsValid = await verifyPassword(
+      password,
+      user.password_hash
+    );
 
     if (!passwordIsValid) {
       return res.status(401).json({
@@ -275,7 +276,7 @@ app.get("/api/users", async (req, res) => {
         name,
         email,
         interests: interests || "",
-      })),
+      }))
     );
   } catch (error) {
     console.error("Käyttäjien lukeminen epäonnistui:", error);
@@ -293,11 +294,13 @@ app.get("/api/registrations", async (req, res) => {
     res.json(registrations);
   } catch (error) {
     console.error(error);
+
     res.status(500).json({
       error: "Ilmoittautumisten hakeminen epäonnistui",
     });
   }
 });
+
 // Hae kirjautuneen käyttäjän omat tapahtumat
 app.get("/api/my-registrations", authenticateToken, async (req, res) => {
   try {
@@ -308,7 +311,7 @@ app.get("/api/my-registrations", authenticateToken, async (req, res) => {
       .filter((registration) => Number(registration.user_id) === req.user.id)
       .map((registration) => {
         const event = events.find(
-          (item) => Number(item.id) === Number(registration.event_id),
+          (item) => Number(item.id) === Number(registration.event_id)
         );
 
         return event ? { ...registration, event } : null;
@@ -318,12 +321,15 @@ app.get("/api/my-registrations", authenticateToken, async (req, res) => {
     res.json(myRegistrations);
   } catch (error) {
     console.error("Omien tapahtumien hakeminen epäonnistui:", error);
+
     res.status(500).json({
       error: "Omien tapahtumien hakeminen epäonnistui.",
     });
   }
 });
-// Hae tulevat tapahtumat
+
+// Hae kaikki tulevat tapahtumat
+// TÄMÄ REITTI KORJAA /api/events 404 -VIRHEEN
 app.get("/api/events", async (req, res) => {
   try {
     await deleteUnregisteredPastEvents();
@@ -331,10 +337,12 @@ app.get("/api/events", async (req, res) => {
     const events = await readData("events.json");
     const registrations = await readData("registrations.json");
 
+    const filteredEvents = events.filter(
+      (event) => !isEventPast(event)
+    );
+
     res.json(
-      events
-        // Älä näytä päättyneitä tapahtumia Tapahtumat-sivulla
-        .filter((event) => !isEventPast(event))
+      filteredEvents
         .map((event) => ({
           ...event,
           id: Number(event.id),
@@ -343,16 +351,62 @@ app.get("/api/events", async (req, res) => {
           ).length,
         }))
         .sort((a, b) =>
-          `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)
+          `${a.date} ${a.time}`.localeCompare(
+            `${b.date} ${b.time}`
+          )
         )
     );
   } catch (error) {
-    console.error(error);
+    console.error("Tapahtumien haku epäonnistui:", error);
+
     res.status(500).json({
       error: "Tapahtumien haku epäonnistui",
     });
   }
 });
+
+// Hae tulevat tapahtumat kategorian mukaan
+app.get("/api/events/:category", async (req, res) => {
+  try {
+    await deleteUnregisteredPastEvents();
+
+    const events = await readData("events.json");
+    const registrations = await readData("registrations.json");
+
+    // Express decodes URL parameters automatically.
+    const category = req.params.category;
+
+    const filteredEvents = events.filter((event) => {
+      return (
+        !isEventPast(event) &&
+        getMainCategory(event).toLowerCase() === category.toLowerCase()
+      );
+    });
+
+    res.json(
+      filteredEvents
+        .map((event) => ({
+          ...event,
+          id: Number(event.id),
+          participants: registrations.filter(
+            (r) => Number(r.event_id) === Number(event.id)
+          ).length,
+        }))
+        .sort((a, b) =>
+          `${a.date} ${a.time}`.localeCompare(
+            `${b.date} ${b.time}`
+          )
+        )
+    );
+  } catch (error) {
+    console.error("Kategorian tapahtumien haku epäonnistui:", error);
+
+    res.status(500).json({
+      error: "Tapahtumien haku epäonnistui",
+    });
+  }
+});
+
 // Salasanan turvallinen hajautus
 async function hashPassword(password) {
   const salt = randomBytes(16).toString("hex");
@@ -371,13 +425,16 @@ async function verifyPassword(password, storedHash) {
   const expected = Buffer.from(key, "hex");
   const actual = await scrypt(password, salt, expected.length);
 
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
+  return (
+    actual.length === expected.length &&
+    timingSafeEqual(actual, expected)
+  );
 }
 
 // JWT-tokenin luominen
 function createToken(user) {
   const header = Buffer.from(
-    JSON.stringify({ alg: "HS256", typ: "JWT" }),
+    JSON.stringify({ alg: "HS256", typ: "JWT" })
   ).toString("base64url");
 
   const now = Math.floor(Date.now() / 1000);
@@ -387,7 +444,7 @@ function createToken(user) {
       sub: String(user.id),
       iat: now,
       exp: now + 7 * 24 * 60 * 60,
-    }),
+    })
   ).toString("base64url");
 
   const data = `${header}.${payload}`;
@@ -398,6 +455,7 @@ function createToken(user) {
 
   return `${data}.${signature}`;
 }
+
 // Tarkista kirjautumisen JWT-token
 function authenticateToken(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -433,7 +491,7 @@ function authenticateToken(req, res, next) {
     }
 
     const decodedPayload = JSON.parse(
-      Buffer.from(payload, "base64url").toString("utf8"),
+      Buffer.from(payload, "base64url").toString("utf8")
     );
 
     if (
@@ -455,6 +513,7 @@ function authenticateToken(req, res, next) {
     });
   }
 }
+
 // Hae kirjautuneen käyttäjän tiedot
 app.get("/api/auth/me", authenticateToken, async (req, res) => {
   try {
@@ -478,14 +537,14 @@ app.get("/api/auth/me", authenticateToken, async (req, res) => {
     });
   } catch (error) {
     console.error(error);
+
     res.status(500).json({
       error: "Käyttäjän hakeminen epäonnistui.",
     });
   }
 });
 
-
-
+// Luo uusi tapahtuma
 app.post("/api/events", authenticateToken, async (req, res) => {
   try {
     const {
@@ -514,10 +573,7 @@ app.post("/api/events", authenticateToken, async (req, res) => {
       category,
       date,
       time,
-
-      
       organizer_id: req.user.id,
-
       max_participants:
         max_participants === "" ||
         max_participants === null ||
@@ -532,14 +588,14 @@ app.post("/api/events", authenticateToken, async (req, res) => {
     res.status(201).json({ ...event, participants: 0 });
   } catch (error) {
     console.error(error);
+
     res.status(500).json({
       error: "Tapahtuman tallennus epäonnistui",
     });
   }
 });
 
-
-
+// Muokkaa tapahtumaa
 app.put("/api/events/:id", authenticateToken, async (req, res) => {
   try {
     const events = await readData("events.json");
@@ -551,7 +607,7 @@ app.put("/api/events/:id", authenticateToken, async (req, res) => {
 
     if (index === -1) {
       return res.status(404).json({
-        error: "Tapahtumaa ei löydy."
+        error: "Tapahtumaa ei löydy.",
       });
     }
 
@@ -560,7 +616,7 @@ app.put("/api/events/:id", authenticateToken, async (req, res) => {
     // Only the event creator can edit
     if (Number(oldEvent.organizer_id) !== req.user.id) {
       return res.status(403).json({
-        error: "Vain tapahtuman järjestäjä voi muokata tapahtumaa."
+        error: "Vain tapahtuman järjestäjä voi muokata tapahtumaa.",
       });
     }
 
@@ -584,7 +640,7 @@ app.put("/api/events/:id", authenticateToken, async (req, res) => {
       !updatedEvent.time
     ) {
       return res.status(400).json({
-        error: "Pakollisia kenttiä puuttuu."
+        error: "Pakollisia kenttiä puuttuu.",
       });
     }
 
@@ -593,19 +649,16 @@ app.put("/api/events/:id", authenticateToken, async (req, res) => {
     await writeData("events.json", events);
 
     res.json(updatedEvent);
-
   } catch (error) {
     console.error("Tapahtuman muokkaus epäonnistui:", error);
 
     res.status(500).json({
-      error: "Tapahtuman muokkaus epäonnistui."
+      error: "Tapahtuman muokkaus epäonnistui.",
     });
   }
 });
 
-
-
-
+// Poista tapahtuma
 app.delete("/api/events/:id", authenticateToken, async (req, res) => {
   try {
     const eventId = Number(req.params.id);
@@ -644,15 +697,14 @@ app.delete("/api/events/:id", authenticateToken, async (req, res) => {
     res.json({ ok: true });
   } catch (error) {
     console.error(error);
+
     res.status(500).json({
       error: "Tapahtuman poistaminen epäonnistui",
     });
   }
 });
 
-
-// Ilmoittaudu tapahtumaan
-// Tarkistaa, onko kirjautunut käyttäjä ilmoittautunut tapahtumaan
+// Tarkista, onko käyttäjä ilmoittautunut tapahtumaan
 app.get("/api/events/:id/registration", authenticateToken, async (req, res) => {
   try {
     const eventId = Number(req.params.id);
@@ -663,17 +715,20 @@ app.get("/api/events/:id/registration", authenticateToken, async (req, res) => {
     const isRegistered = registrations.some(
       (registration) =>
         Number(registration.user_id) === userId &&
-        Number(registration.event_id) === eventId,
+        Number(registration.event_id) === eventId
     );
 
     res.json({ isRegistered });
   } catch (error) {
     console.error("Ilmoittautumisen tarkistus epäonnistui:", error);
+
     res.status(500).json({
       error: "Ilmoittautumisen tarkistus epäonnistui.",
     });
   }
 });
+
+// Ilmoittaudu tapahtumaan
 app.post("/api/events/:id/register", authenticateToken, async (req, res) => {
   try {
     const userId = req.user.id;
@@ -684,31 +739,37 @@ app.post("/api/events/:id/register", authenticateToken, async (req, res) => {
     const registrations = await readData("registrations.json");
 
     if (!users.some((user) => Number(user.id) === userId)) {
-      return res.status(404).json({ error: "Käyttäjää ei löydy." });
+      return res.status(404).json({
+        error: "Käyttäjää ei löydy.",
+      });
     }
 
     const event = events.find((item) => Number(item.id) === eventId);
 
     if (!event) {
-      return res.status(404).json({ error: "Tapahtumaa ei löydy." });
+      return res.status(404).json({
+        error: "Tapahtumaa ei löydy.",
+      });
     }
 
     if (isEventPast(event)) {
-  return res.status(400).json({
-    error: "Tapahtuma on jo päättynyt.",
-  });
-}
+      return res.status(400).json({
+        error: "Tapahtuma on jo päättynyt.",
+      });
+    }
 
     if (
       registrations.some(
-        (r) => Number(r.user_id) === userId && Number(r.event_id) === eventId,
+        (r) => Number(r.user_id) === userId && Number(r.event_id) === eventId
       )
     ) {
-      return res.status(409).json({ error: "Olet jo ilmoittautunut." });
+      return res.status(409).json({
+        error: "Olet jo ilmoittautunut.",
+      });
     }
 
     const participantCount = registrations.filter(
-      (r) => Number(r.event_id) === eventId,
+      (r) => Number(r.event_id) === eventId
     ).length;
 
     if (
@@ -716,7 +777,9 @@ app.post("/api/events/:id/register", authenticateToken, async (req, res) => {
       event.max_participants !== undefined &&
       participantCount >= Number(event.max_participants)
     ) {
-      return res.status(409).json({ error: "Tapahtuma on täynnä." });
+      return res.status(409).json({
+        error: "Tapahtuma on täynnä.",
+      });
     }
 
     const registration = {
@@ -732,7 +795,10 @@ app.post("/api/events/:id/register", authenticateToken, async (req, res) => {
     res.status(201).json({ ok: true, registration });
   } catch (error) {
     console.error("Ilmoittautuminen epäonnistui:", error);
-    res.status(500).json({ error: "Ilmoittautuminen epäonnistui." });
+
+    res.status(500).json({
+      error: "Ilmoittautuminen epäonnistui.",
+    });
   }
 });
 
@@ -747,7 +813,7 @@ app.delete("/api/events/:id/register", authenticateToken, async (req, res) => {
     const registrationExists = registrations.some(
       (registration) =>
         Number(registration.user_id) === userId &&
-        Number(registration.event_id) === eventId,
+        Number(registration.event_id) === eventId
     );
 
     if (!registrationExists) {
@@ -761,11 +827,12 @@ app.delete("/api/events/:id/register", authenticateToken, async (req, res) => {
         !(
           Number(registration.user_id) === userId &&
           Number(registration.event_id) === eventId
-        ),
+        )
     );
 
     await writeData("registrations.json", updatedRegistrations);
     await deleteUnregisteredPastEvents();
+
     res.json({
       ok: true,
       message: "Ilmoittautuminen peruttu onnistuneesti!",
@@ -779,7 +846,7 @@ app.delete("/api/events/:id/register", authenticateToken, async (req, res) => {
   }
 });
 
-// users
+// Muokkaa käyttäjän profiilia
 app.put("/api/users/:id", authenticateToken, async (req, res) => {
   try {
     const userId = Number(req.params.id);
@@ -793,7 +860,9 @@ app.put("/api/users/:id", authenticateToken, async (req, res) => {
 
     const users = await readData("users.json");
 
-    const userIndex = users.findIndex((user) => Number(user.id) === userId);
+    const userIndex = users.findIndex(
+      (user) => Number(user.id) === userId
+    );
 
     if (userIndex === -1) {
       return res.status(404).json({
@@ -813,7 +882,9 @@ app.put("/api/users/:id", authenticateToken, async (req, res) => {
       ...users[userIndex],
       name: name !== undefined ? name.trim() : users[userIndex].name,
       interests:
-        interests !== undefined ? interests : users[userIndex].interests || "",
+        interests !== undefined
+          ? interests
+          : users[userIndex].interests || "",
     };
 
     await writeData("users.json", users);
@@ -838,6 +909,7 @@ app.put("/api/users/:id", authenticateToken, async (req, res) => {
   }
 });
 
+// Käynnistä palvelin
 async function startServer() {
   await ensureDataFiles();
 
