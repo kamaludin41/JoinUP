@@ -124,5 +124,17 @@
     "user_id": 10,
     "event_id": 15,
     "registered_at": "2026-12-01T10:54:54.051Z"
+  },
+  {
+    "id": 34,
+    "user_id": 9,
+    "event_id": 94,
+    "registered_at": "2026-12-02T11:52:19.352Z"
+  },
+  {
+    "id": 35,
+    "user_id": 9,
+    "event_id": 98,
+    "registered_at": "2026-12-02T11:52:32.751Z"
   }
 ]

@@ -22,6 +22,8 @@ const EVENTS_URL = `${API_URL}/events`;
 export default function App() {
   const [events, setEvents] = useState([]);
   const [favorites, setFavorites] = useState([]);
+
+  // Shared search for Home and Events
   const [search, setSearch] = useState("");
 
   const [page, setPage] = useState("home");
@@ -31,7 +33,10 @@ export default function App() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [token, setToken] = useState(localStorage.getItem("token") || "");
+
+  const [token, setToken] = useState(
+    localStorage.getItem("token") || ""
+  );
 
   const [currentUser, setCurrentUser] = useState(null);
 
@@ -57,7 +62,9 @@ export default function App() {
       const data = await response.json();
 
       if (!Array.isArray(data)) {
-        throw new Error("Backend palautti virheelliset tapahtumatiedot.");
+        throw new Error(
+          "Backend palautti virheelliset tapahtumatiedot."
+        );
       }
 
       setEvents(data);
@@ -65,14 +72,14 @@ export default function App() {
       console.error("Tapahtumien haku epäonnistui:", err);
 
       setError(
-        "Tapahtumia ei voitu hakea. Tarkista, että backend toimii portissa 3001.",
+        "Tapahtumia ei voitu hakea. Tarkista, että backend toimii portissa 3001."
       );
     } finally {
       setLoading(false);
     }
   }
 
-  // Load events when the app opens
+  // Load events when app opens
   useEffect(() => {
     loadEvents();
   }, []);
@@ -102,39 +109,34 @@ export default function App() {
         const data = await response.json();
         setCurrentUser(data.user);
       } catch (err) {
-        console.error("Käyttäjän hakeminen epäonnistui:", err);
+        console.error(
+          "Käyttäjän hakeminen epäonnistui:",
+          err
+        );
       }
     }
 
     loadCurrentUser();
   }, [token]);
 
-  // Hae tapahtumia hakusanalla
-  const filteredEvents = events.filter((event) =>
-    `${event.title || ""} ${event.description || ""} ${
-      event.category || ""
-    } ${event.location || ""}`
-      .toLowerCase()
-      .includes(search.toLowerCase()),
-  );
-
-  // Lisää tai poista suosikki
+  // Add or remove favorite
   function toggleFavorite(event) {
     setFavorites((current) =>
       current.some((item) => item.id === event.id)
         ? current.filter((item) => item.id !== event.id)
-        : [...current, event],
+        : [...current, event]
     );
   }
 
-  // Tallenna uusi tapahtuma backendin kautta
-
+  // Create event
   async function createEvent(newEvent) {
     try {
       setError("");
 
       if (!token) {
-        throw new Error("Kirjaudu sisään ennen tapahtuman luomista.");
+        throw new Error(
+          "Kirjaudu sisään ennen tapahtuman luomista."
+        );
       }
 
       const formData = new FormData();
@@ -163,15 +165,23 @@ export default function App() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Tapahtuman tallentaminen epäonnistui.");
+        throw new Error(
+          data.error || "Tapahtuman tallentaminen epäonnistui."
+        );
       }
 
       await loadEvents();
+
+      setSearch("");
+      setSelectedCategory("Kaikki");
       setPage("events");
 
       return data;
     } catch (err) {
-      console.error("Tapahtuman luominen epäonnistui:", err);
+      console.error(
+        "Tapahtuman luominen epäonnistui:",
+        err
+      );
       throw err;
     }
   }
@@ -208,14 +218,18 @@ export default function App() {
           </div>
         ) : (
           <>
-            {/* LOGIN */}
             {page === "login" && (
-              <Login onLogin={handleLogin} setPage={setPage} />
+              <Login
+                onLogin={handleLogin}
+                setPage={setPage}
+              />
             )}
 
-            {/* REGISTER */}
             {page === "register" && (
-              <Register onLogin={handleLogin} setPage={setPage} />
+              <Register
+                onLogin={handleLogin}
+                setPage={setPage}
+              />
             )}
 
             {/* HOME */}
@@ -250,7 +264,10 @@ export default function App() {
 
             {/* CREATE EVENT */}
             {page === "create" && (
-              <CreateEvent onCreate={createEvent} setPage={setPage} />
+              <CreateEvent
+                onCreate={createEvent}
+                setPage={setPage}
+              />
             )}
 
             {/* EVENT DETAILS */}
@@ -266,7 +283,10 @@ export default function App() {
               />
             )}
 
-            {page === "favorites" && <Favorites favorites={favorites} />}
+            {/* FAVORITES */}
+            {page === "favorites" && (
+              <Favorites favorites={favorites} />
+            )}
 
             {/* PROFILE */}
             {page === "profile" && (
@@ -277,7 +297,10 @@ export default function App() {
               />
             )}
 
-            {page === "myevents" && <Myevents token={token} />}
+            {/* MY EVENTS */}
+            {page === "myevents" && (
+              <Myevents token={token} />
+            )}
 
             {/* CONTACT */}
             {page === "contact" && <Contact />}

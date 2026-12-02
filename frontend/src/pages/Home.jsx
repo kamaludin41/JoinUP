@@ -1,80 +1,7 @@
 import { useMemo } from "react";
 import EventCard from "../components/EventCard";
 
-// Normalize search text
-function normalizeText(text) {
-  return String(text || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/ä/g, "a")
-    .replace(/ö/g, "o")
-    .trim();
-}
 
-// Calculate spelling differences
-function levenshteinDistance(a, b) {
-  const matrix = Array.from(
-    { length: a.length + 1 },
-    () => Array(b.length + 1).fill(0)
-  );
-
-  for (let i = 0; i <= a.length; i++) matrix[i][0] = i;
-  for (let j = 0; j <= b.length; j++) matrix[0][j] = j;
-
-  for (let i = 1; i <= a.length; i++) {
-    for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-
-      matrix[i][j] = Math.min(
-        matrix[i - 1][j] + 1,
-        matrix[i][j - 1] + 1,
-        matrix[i - 1][j - 1] + cost
-      );
-    }
-  }
-
-  return matrix[a.length][b.length];
-}
-
-// Smart search
-function smartSearch(event, search) {
-  const query = normalizeText(search);
-
-  if (!query) return true;
-
-  const text = normalizeText([
-    event.title,
-    event.name,
-    event.description,
-    event.location,
-    event.place,
-    event.category,
-    event.subcategory,
-  ].filter(Boolean).join(" "));
-
-  if (text.includes(query)) return true;
-
-  const queryWords = query.split(/\s+/);
-  const eventWords = text.split(/[^a-z0-9]+/).filter(Boolean);
-
-  return queryWords.every((word) =>
-    eventWords.some((eventWord) => {
-      if (eventWord.includes(word) || word.includes(eventWord)) {
-        return true;
-      }
-
-      if (word.length < 4 || eventWord.length < 4) {
-        return false;
-      }
-
-      return levenshteinDistance(word, eventWord) <=
-        (word.length >= 7 ? 2 : 1);
-    })
-  );
-}
-
-// Three homepage categories
 const HOME_CATEGORIES = [
   {
     name: "Urheilu",
@@ -93,6 +20,110 @@ const HOME_CATEGORIES = [
   },
 ];
 
+// Normalize text
+function normalizeText(text) {
+  return String(text || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ä/g, "a")
+    .replace(/ö/g, "o")
+    .replace(/å/g, "a")
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+// Calculate spelling differences
+function levenshteinDistance(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+
+  let previous = Array.from(
+    { length: b.length + 1 },
+    (_, index) => index
+  );
+
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i];
+
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+
+      current[j] = Math.min(
+        current[j - 1] + 1,
+        previous[j] + 1,
+        previous[j - 1] + cost
+      );
+    }
+
+    previous = current;
+  }
+
+  return previous[b.length];
+}
+
+// Match words, including small spelling mistakes
+function wordMatches(queryWord, eventWord) {
+  if (queryWord.length <= 2) {
+    return queryWord === eventWord;
+  }
+
+  if (eventWord.includes(queryWord)) {
+    return true;
+  }
+
+  if (queryWord.length < 4 || eventWord.length < 4) {
+    return false;
+  }
+
+  const distance = levenshteinDistance(queryWord, eventWord);
+  const allowedErrors = queryWord.length >= 8 ? 2 : 1;
+
+  return distance <= allowedErrors;
+}
+
+// Smart search
+function smartSearch(event, search) {
+  const query = normalizeText(search);
+
+  if (!query) return true;
+
+  const searchableText = normalizeText([
+    event.title,
+    event.name,
+    event.description,
+    event.location,
+    event.place,
+    event.category,
+    event.subcategory,
+  ].filter(Boolean).join(" "));
+
+  if (searchableText.includes(query)) {
+    return true;
+  }
+
+  const ignoredWords = ["ja", "and"];
+
+  const queryWords = query
+    .split(" ")
+    .filter((word) => word && !ignoredWords.includes(word));
+
+  const eventWords = searchableText
+    .split(" ")
+    .filter(Boolean);
+
+  if (!queryWords.length) return true;
+
+  return queryWords.every((queryWord) =>
+    eventWords.some((eventWord) =>
+      wordMatches(queryWord, eventWord)
+    )
+  );
+}
+
 function Home({
   events = [],
   onSelect,
@@ -101,6 +132,7 @@ function Home({
   setPage,
   setSelectedCategory,
 }) {
+  // Search results update automatically while typing
   const filteredEvents = useMemo(() => {
     if (!search.trim()) return [];
 
@@ -109,18 +141,24 @@ function Home({
       .slice(0, 3);
   }, [events, search]);
 
-  // Search events
+  // Open Events page with search results
   function handleSearch(e) {
-    e.preventDefault();
+    e?.preventDefault();
+
     setSelectedCategory("Kaikki");
     setPage("events");
   }
 
-  // Open the selected category
+  // Open selected category
   function handleCategoryClick(category) {
-    setSelectedCategory(category);
     setSearch("");
+    setSelectedCategory(category);
     setPage("events");
+  }
+
+  // Clear search
+  function clearSearch() {
+    setSearch("");
   }
 
   return (
@@ -129,25 +167,30 @@ function Home({
       {/* HERO SECTION */}
       <section className="hero">
         <div className="hero-content">
+
           <h1>
             Tervetuloa <span>JoinUPiin!</span>
           </h1>
 
-          <form className="hero-search" onSubmit={handleSearch}>
+          <form
+            className="hero-search"
+            onSubmit={handleSearch}
+          >
             <span className="hero-search-icon">⌕</span>
 
             <input
-              type="search"
+              type="text"
               placeholder="Hae tapahtumia, paikkoja tai kategorioita..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Hae tapahtumia"
+              autoComplete="off"
             />
 
-            {search && (
+            {search.trim() !== "" && (
               <button
                 type="button"
-                onClick={() => setSearch("")}
+                onClick={clearSearch}
                 aria-label="Tyhjennä haku"
               >
                 ×
@@ -158,40 +201,56 @@ function Home({
               Hae tapahtumia <span>→</span>
             </button>
           </form>
+
         </div>
       </section>
 
       {/* SEARCH RESULTS */}
       {search.trim() ? (
         <section className="section home-search-results">
+
           <h2>Hakutulokset</h2>
 
-          <p>Hakutulokset: {search}</p>
+          <p>Hakusana: {search}</p>
 
           {filteredEvents.length > 0 ? (
-            <div className="event-grid">
-              {filteredEvents.map((event) => (
-                <EventCard
-                  key={event.id}
-                  event={event}
-                  onSelect={onSelect}
-                />
-              ))}
-            </div>
+            <>
+              <div className="event-grid">
+                {filteredEvents.map((event) => (
+                  <EventCard
+                    key={event.id}
+                    event={event}
+                    onSelect={onSelect}
+                  />
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleSearch}
+              >
+                Näytä kaikki hakutulokset →
+              </button>
+            </>
           ) : (
-            <p className="home-no-results">
-              Ei löytynyt tapahtumia tällä hakusanalla.
-            </p>
+            <div className="home-no-results">
+              <span>🔎</span>
+
+              <h3>Tapahtumia ei löytynyt</h3>
+
+              <p>
+                Kokeile toista hakusanaa tai tarkista kirjoitusasu.
+              </p>
+
+              <button
+                type="button"
+                onClick={clearSearch}
+              >
+                Tyhjennä haku
+              </button>
+            </div>
           )}
 
-          {filteredEvents.length > 0 && (
-            <button
-              type="button"
-              onClick={handleSearch}
-            >
-              Näytä kaikki hakutulokset →
-            </button>
-          )}
         </section>
       ) : (
 
@@ -199,6 +258,7 @@ function Home({
         <section className="home-category-section">
 
           <div className="home-category-heading">
+
             <span className="category-heading-line"></span>
 
             <div>
@@ -212,9 +272,11 @@ function Home({
             </div>
 
             <span className="category-heading-line"></span>
+
           </div>
 
           <div className="home-category-grid">
+
             {HOME_CATEGORIES.map((category) => (
               <button
                 type="button"
@@ -223,7 +285,9 @@ function Home({
                 onClick={() => handleCategoryClick(category.name)}
                 aria-label={`Selaa ${category.name} tapahtumia`}
               >
+
                 <div className="home-category-image">
+
                   <span className="home-category-icon">
                     {category.icon}
                   </span>
@@ -231,9 +295,11 @@ function Home({
                   <span className="home-category-arrow">
                     →
                   </span>
+
                 </div>
 
                 <div className="home-category-info">
+
                   <h3>{category.name}</h3>
 
                   <p>{category.description}</p>
@@ -241,9 +307,12 @@ function Home({
                   <span className="home-category-link">
                     Tutustu kategoriaan →
                   </span>
+
                 </div>
+
               </button>
             ))}
+
           </div>
 
         </section>

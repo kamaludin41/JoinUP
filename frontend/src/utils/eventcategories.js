@@ -1,4 +1,3 @@
-
 export const EVENT_CATEGORIES = [
   {
     name: "Urheilu",
@@ -33,21 +32,21 @@ export const EVENT_CATEGORIES = [
       "Muu peli",
     ],
   },
- {
-  name: "AI & Teknologia",
-  icon: "🤖",
-  subcategories: [
-    "AI-työpaja",
-    "AI-projektit",
-    "AI-opiskelu",
-    "Koneoppiminen",
-    "Ohjelmointi",
-    "Robotiikka",
-    "Web-kehitys",
-    "Teknologiakerho",
-    "Muu AI ja teknologia",
-  ],
-},
+  {
+    name: "AI & Teknologia",
+    icon: "🤖",
+    subcategories: [
+      "AI-työpaja",
+      "AI-projektit",
+      "AI-opiskelu",
+      "Koneoppiminen",
+      "Ohjelmointi",
+      "Robotiikka",
+      "Web-kehitys",
+      "Teknologiakerho",
+      "Muu AI ja teknologia",
+    ],
+  },
   {
     name: "Opiskelu",
     icon: "📚",
@@ -84,63 +83,66 @@ export const EVENT_CATEGORIES = [
   },
 ];
 
-// Get the main category of an event
-export function getMainCategory(event) {
-  const category = (event?.category || "").trim();
-  const subcategory = (event?.subcategory || "").trim();
+export function normalizeText(text) {
+  return String(text || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ä/g, "a")
+    .replace(/ö/g, "o")
+    .replace(/å/g, "a")
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
 
-  const sportsActivities = [
-    "Urheilu",
-    "Liikunta",
-    "Jalkapallo",
-    "Koripallo",
-    "Lentopallo",
-    "Jääkiekko",
-    "Sulkapallo",
-    "Tennis",
-    "Juoksu",
-    "Kuntosali",
-    "Sali",
-    "Fitness",
-    "Jooga",
-    "Uinti",
-    "Pyöräily",
-    "Tanssi",
-    "Muu urheilu",
+export function getMainCategory(event) {
+  const category = normalizeText(event?.category);
+  const subcategory = normalizeText(event?.subcategory);
+
+  const sports = EVENT_CATEGORIES.find(
+    (item) => item.name === "Urheilu"
+  );
+
+  const sportNames = [
+    "urheilu",
+    ...sports.subcategories.map(normalizeText),
   ];
 
   if (
-    sportsActivities.includes(category) ||
-    sportsActivities.includes(subcategory)
+    sportNames.includes(category) ||
+    sportNames.includes(subcategory)
   ) {
     return "Urheilu";
   }
 
   const directCategory = EVENT_CATEGORIES.find(
-    (item) => item.name === category
+    (item) => normalizeText(item.name) === category
   );
 
   if (directCategory) {
     return directCategory.name;
   }
 
-  const foundCategory = EVENT_CATEGORIES.find(
-    (item) =>
-      item.subcategories.includes(category) ||
-      item.subcategories.includes(subcategory)
-  );
-
-  // Support older AI and technology events
+  // Older event category names
   if (
-    ["Tekoäly", "Teknologia"].includes(category)
+    ["tekoaly", "teknologia", "ai", "ai ja teknologia"].includes(category)
   ) {
     return "AI & Teknologia";
   }
 
-  return foundCategory?.name || category;
+  const foundCategory = EVENT_CATEGORIES.find((item) =>
+    item.subcategories.some(
+      (sub) =>
+        normalizeText(sub) === category ||
+        normalizeText(sub) === subcategory
+    )
+  );
+
+  return foundCategory?.name || event?.category || "";
 }
 
-// Get event subcategory
 export function getSubcategory(event) {
   return event?.subcategory || "";
 }
