@@ -1,15 +1,28 @@
 import { useState, useEffect } from "react";
 import "./eventdetails.css";
 import { getEventEmoji } from "../utils/eventEmoji";
+import { EVENT_CATEGORIES } from "../utils/eventCategories";
 
 const API_URL = "http://localhost:3001/api";
 
 function getInitialForm(event) {
+  const category = event?.category || "Vapaa-aika";
+
+  const categoryData = EVENT_CATEGORIES.find((item) => item.name === category);
+
+  const subcategory =
+    event?.subcategory ||
+    (categoryData?.subcategories.includes(event?.category)
+      ? event.category
+      : categoryData?.subcategories[0]) ||
+    "";
+
   return {
     title: event?.title || "",
     description: event?.description || "",
     location: event?.location || "",
-    category: event?.category || "Vapaa-aika",
+    category,
+    subcategory,
     date: String(event?.date || "").slice(0, 10),
     time: String(event?.time || "").slice(0, 5),
   };
@@ -44,7 +57,30 @@ function EventDetails({ event, onBack, token, currentUser }) {
   const [savedEvent, setSavedEvent] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
-  // Update form when selected event changes
+  const displayEvent = savedEvent || event;
+
+  const isPastEvent = displayEvent
+    ? new Date(
+        `${String(displayEvent.date).slice(0, 10)}T${String(
+          displayEvent.time || "00:00",
+        ).slice(0, 5)}:00`,
+      ).getTime() <= Date.now()
+    : false;
+
+  const selectedCategory = EVENT_CATEGORIES.find(
+    (item) => item.name === form.category,
+  );
+
+  useEffect(() => {
+    if (!message || !message.includes("onnist")) return;
+
+    const timer = setTimeout(() => {
+      setMessage("");
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, [message]);
+
   useEffect(() => {
     setForm(getInitialForm(event));
     setSavedEvent(null);
@@ -54,7 +90,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
     setShowDeleteModal(false);
   }, [event?.id]);
 
-  // Check if the current user is registered
+  // Check registration
   useEffect(() => {
     let cancelled = false;
 
@@ -108,9 +144,24 @@ function EventDetails({ event, onBack, token, currentUser }) {
   // Form changes
   function handleChange(e) {
     const { name, value } = e.target;
+
     setForm((previous) => ({
       ...previous,
       [name]: value,
+    }));
+  }
+
+  function handleCategoryChange(e) {
+    const newCategory = e.target.value;
+
+    const categoryData = EVENT_CATEGORIES.find(
+      (item) => item.name === newCategory,
+    );
+
+    setForm((previous) => ({
+      ...previous,
+      category: newCategory,
+      subcategory: categoryData?.subcategories[0] || "",
     }));
   }
 
@@ -158,6 +209,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
     }
   }
 
+  // Cancel registration
   async function handleCancelRegistration() {
     if (!event?.id || !isRegistered || loading || checkingRegistration) {
       return;
@@ -186,6 +238,51 @@ function EventDetails({ event, onBack, token, currentUser }) {
       setIsRegistered(false);
       setShowCancelModal(false);
       setMessage("Ilmoittautuminen peruttu onnistuneesti!");
+    } catch (error) {
+      setMessage(error.message || "Palvelimeen ei saatu yhteyttä.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Save event edits
+  async function handleSave(e) {
+    e.preventDefault();
+
+    if (!event?.id || loading) return;
+
+    setLoading(true);
+    setMessage("");
+
+    try {
+      if (!token) {
+        throw new Error("Kirjaudu ensin sisään.");
+      }
+
+      const response = await fetch(`${API_URL}/events/${event.id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(form),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Tapahtuman muokkaus epäonnistui.");
+      }
+
+      const updatedEvent = {
+        ...event,
+        ...form,
+      };
+
+      setSavedEvent(updatedEvent);
+      setForm(getInitialForm(updatedEvent));
+      setEditing(false);
+      setMessage("✓ Tapahtuman muokkaus onnistui!");
     } catch (error) {
       setMessage(error.message || "Palvelimeen ei saatu yhteyttä.");
     } finally {
@@ -272,11 +369,10 @@ function EventDetails({ event, onBack, token, currentUser }) {
   }
 
   function cancelEditing() {
-    setForm(getInitialForm(event));
+    setForm(getInitialForm(displayEvent));
     setEditing(false);
     setMessage("");
   }
-  const displayEvent = savedEvent || event;
 
   if (!event) {
     return (
@@ -296,7 +392,6 @@ function EventDetails({ event, onBack, token, currentUser }) {
     <main className="event-details-page">
       <div className="event-details-container">
         {/* BACK BUTTON */}
-
         <button type="button" className="event-back-button" onClick={onBack}>
           ← Takaisin
         </button>
@@ -323,6 +418,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
                 </div>
               </div>
 
+              {/* TITLE */}
               <div className="form-group">
                 <label htmlFor="edit-title">Tapahtuman nimi</label>
 
@@ -337,6 +433,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
                 />
               </div>
 
+              {/* MAIN CATEGORY */}
               <div className="form-group">
                 <label htmlFor="edit-category">Kategoria</label>
 
@@ -344,34 +441,37 @@ function EventDetails({ event, onBack, token, currentUser }) {
                   id="edit-category"
                   name="category"
                   value={form.category}
-                  onChange={handleChange}
+                  onChange={handleCategoryChange}
                   required
                 >
-                  {[
-                    "Viihde",
-                    "Koulutus",
-                    "Teknologia",
-                    "Urheilu",
-                    "Ura",
-                    "Vapaa-aika",
-                    "Pelit",
-                    "Opiskelu",
-                    "Liikunta",
-                    "Jalkapallo",
-                    "Kahvittelu",
-                    "Kokkaus",
-                    "Elokuvat",
-                    "Musiikki",
-                    "Tanssi",
-                    "Jooga",
-                  ].map((item) => (
-                    <option key={item} value={item}>
-                      {item}
+                  {EVENT_CATEGORIES.map((item) => (
+                    <option key={item.name} value={item.name}>
+                      {item.icon} {item.name}
                     </option>
                   ))}
                 </select>
               </div>
 
+              {/* SUBCATEGORY */}
+              <div className="form-group">
+                <label htmlFor="edit-subcategory">Alakategoria</label>
+
+                <select
+                  id="edit-subcategory"
+                  name="subcategory"
+                  value={form.subcategory}
+                  onChange={handleChange}
+                  required
+                >
+                  {selectedCategory?.subcategories.map((sub) => (
+                    <option key={sub} value={sub}>
+                      {sub}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* DESCRIPTION */}
               <div className="form-group">
                 <label htmlFor="edit-description">Kuvaus</label>
 
@@ -385,6 +485,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
                 />
               </div>
 
+              {/* LOCATION */}
               <div className="form-group">
                 <label htmlFor="edit-location">Paikka</label>
 
@@ -399,6 +500,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
                 />
               </div>
 
+              {/* DATE AND TIME */}
               <div className="event-time-section">
                 <h3>Tapahtuman ajankohta</h3>
 
@@ -415,6 +517,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
                         onChange={handleChange}
                         required
                       />
+
                       <input
                         name="time"
                         type="time"
@@ -428,6 +531,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
                 </div>
               </div>
 
+              {/* ACTIONS */}
               <div className="edit-form-actions">
                 <button
                   type="submit"
@@ -457,35 +561,37 @@ function EventDetails({ event, onBack, token, currentUser }) {
         ) : (
           <div className="details-card event-view-card">
             {message && (
-              <div className="registration-success" role="status">
-                {message}
+              <div
+                className={`event-toast ${
+                  message.includes("onnist")
+                    ? "event-toast-success"
+                    : "event-toast-error"
+                }`}
+                role="status"
+              >
+                <span className="event-toast-icon">
+                  {message.includes("onnist") ? "✓" : "!"}
+                </span>
+
+                <span>{message}</span>
               </div>
             )}
 
-            <span className="category">{displayEvent.category}</span>
+            <div className="event-emoji">{getEventEmoji(displayEvent)}</div>
+
+            <span className="category">
+              {displayEvent.category}
+              {displayEvent.subcategory && ` · ${displayEvent.subcategory}`}
+            </span>
 
             <h1>{displayEvent.title}</h1>
-
-            {displayEvent.image ? (
-              <img
-                src={
-                  displayEvent.image.startsWith("http")
-                    ? displayEvent.image
-                    : `http://localhost:3001${displayEvent.image}`
-                }
-                alt={displayEvent.title}
-                className="event-card-image"
-              />
-            ) : (
-              <div className="event-details-emoji">
-                {getEventEmoji(displayEvent)}
-              </div>
-            )}
 
             <p>{displayEvent.description}</p>
 
             <div className="event-detail-info">
               <p>📍 Paikka: {displayEvent.location}</p>
+              <p>📅 Päivämäärä: {displayEvent.date}</p>
+              <p>🕒 Aika: {displayEvent.time}</p>
 
               {displayEvent.max_participants != null && (
                 <p>
@@ -495,8 +601,13 @@ function EventDetails({ event, onBack, token, currentUser }) {
               )}
             </div>
 
+            {/* REGISTRATION */}
             <div className="registration-actions">
-              {checkingRegistration ? (
+              {isPastEvent ? (
+                <div className="registration-success">
+                  ✓ Tämä tapahtuma on jo päättynyt.
+                </div>
+              ) : checkingRegistration ? (
                 <button
                   type="button"
                   className="event-register-button"
@@ -533,8 +644,6 @@ function EventDetails({ event, onBack, token, currentUser }) {
                 </button>
               )}
             </div>
-
-            <hr />
 
             {currentUser &&
               String(event.organizer_id) === String(currentUser.id) && (

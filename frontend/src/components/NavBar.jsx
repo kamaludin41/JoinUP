@@ -34,7 +34,6 @@ function Navbar({ page, setPage, currentUser, onLogout }) {
         ) : (
           <>
             <button onClick={() => setPage("login")}>Kirjaudu sisään</button>
-            <button onClick={() => setPage("register")}>Rekisteröidy</button>
           </>
         )}
       </div>

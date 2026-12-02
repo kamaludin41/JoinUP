@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
-import Navbar from "./components/Navbar";
-import SearchBar from "./components/SearchBar";
+import Navbar from "./components/NavBar";
 import Footer from "./components/Footer";
 
 import Home from "./pages/Home";
@@ -24,8 +23,12 @@ export default function App() {
   const [events, setEvents] = useState([]);
   const [favorites, setFavorites] = useState([]);
   const [search, setSearch] = useState("");
+
   const [page, setPage] = useState("home");
+  const [selectedCategory, setSelectedCategory] = useState("Kaikki");
+
   const [selectedEvent, setSelectedEvent] = useState(null);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [token, setToken] = useState(localStorage.getItem("token") || "");
@@ -40,7 +43,7 @@ export default function App() {
     setPage("home");
   }
 
-  // Hae tapahtumat backendistä
+  // Load events from backend
   async function loadEvents() {
     try {
       setError("");
@@ -69,12 +72,12 @@ export default function App() {
     }
   }
 
-  // Hae tapahtumat, kun sivu avataan
+  // Load events when the app opens
   useEffect(() => {
     loadEvents();
   }, []);
 
-  // Hae kirjautunut käyttäjä
+  // Load logged-in user
   useEffect(() => {
     async function loadCurrentUser() {
       if (!token) {
@@ -98,8 +101,8 @@ export default function App() {
 
         const data = await response.json();
         setCurrentUser(data.user);
-      } catch (error) {
-        console.error("Käyttäjän hakeminen epäonnistui:", error);
+      } catch (err) {
+        console.error("Käyttäjän hakeminen epäonnistui:", err);
       }
     }
 
@@ -173,7 +176,7 @@ export default function App() {
     }
   }
 
-  // Kirjautuminen
+  // Login
   function handleLogin(newToken) {
     localStorage.setItem("token", newToken);
     setToken(newToken);
@@ -205,41 +208,52 @@ export default function App() {
           </div>
         ) : (
           <>
+            {/* LOGIN */}
             {page === "login" && (
               <Login onLogin={handleLogin} setPage={setPage} />
             )}
 
+            {/* REGISTER */}
             {page === "register" && (
               <Register onLogin={handleLogin} setPage={setPage} />
             )}
 
+            {/* HOME */}
             {page === "home" && (
               <Home
-                events={filteredEvents}
+                events={events}
+                search={search}
+                setSearch={setSearch}
                 setPage={setPage}
-                setSelectedEvent={setSelectedEvent}
-                favorites={favorites}
-                toggleFavorite={toggleFavorite}
-              />
-            )}
-
-            {page === "events" && (
-              <Events
-                events={filteredEvents}
+                setSelectedCategory={setSelectedCategory}
                 onSelect={(event) => {
                   setSelectedEvent(event);
                   setPage("details");
                 }}
-                setSelectedEvent={setSelectedEvent}
-                favorites={favorites}
-                toggleFavorite={toggleFavorite}
               />
             )}
 
+            {/* EVENTS */}
+            {page === "events" && (
+              <Events
+                events={events}
+                search={search}
+                setSearch={setSearch}
+                selectedCategory={selectedCategory}
+                setSelectedCategory={setSelectedCategory}
+                onSelect={(event) => {
+                  setSelectedEvent(event);
+                  setPage("details");
+                }}
+              />
+            )}
+
+            {/* CREATE EVENT */}
             {page === "create" && (
               <CreateEvent onCreate={createEvent} setPage={setPage} />
             )}
 
+            {/* EVENT DETAILS */}
             {page === "details" && selectedEvent && (
               <EventDetails
                 event={selectedEvent}
@@ -254,6 +268,7 @@ export default function App() {
 
             {page === "favorites" && <Favorites favorites={favorites} />}
 
+            {/* PROFILE */}
             {page === "profile" && (
               <Profile
                 currentUser={currentUser}
@@ -264,6 +279,7 @@ export default function App() {
 
             {page === "myevents" && <Myevents token={token} />}
 
+            {/* CONTACT */}
             {page === "contact" && <Contact />}
           </>
         )}
