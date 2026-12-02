@@ -1,7 +1,3 @@
-/* =====================================
-   JOINUP - APP CSS
-   ===================================== */
-
 .hero {
   margin-top: 35px;
   padding: 70px 45px;
@@ -32,10 +28,6 @@ h2,
 h3 {
   color: #20243a;
 }
-
-/* =====================================
-   SITE FOOTER
-   ===================================== */
 
 .app-footer {
   margin-top: 40px;
@@ -276,10 +268,6 @@ h3 {
   margin: 0;
 }
 
-/* =====================================
-   FORM CARD
-   ===================================== */
-
 .event-form {
   display: block;
   width: 100%;
@@ -293,10 +281,6 @@ h3 {
     0 15px 45px rgba(52, 38, 110, 0.055),
     0 3px 10px rgba(52, 38, 110, 0.025);
 }
-
-/* =====================================
-   FORM HEADING
-   ===================================== */
 
 .form-section-title {
   display: flex;
@@ -331,10 +315,6 @@ h3 {
   color: #85899a;
   margin: 0;
 }
-
-/* =====================================
-   FORM INPUTS
-   ===================================== */
 
 .form-group {
   display: flex;
@@ -399,10 +379,6 @@ h3 {
   color: #a0a3b1;
 }
 
-/* =====================================
-   EVENT NAME AND CATEGORY
-   ===================================== */
-
 .form-row {
   display: flex;
   gap: 18px;
@@ -417,10 +393,6 @@ h3 {
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr);
   gap: 18px;
 }
-
-/* =====================================
-   START AND END DATE / TIME
-   ===================================== */
 
 .event-time-section {
   margin-top: 5px;
@@ -2037,4 +2009,60 @@ h3 {
   .home-category-info h3 {
     font-size: 21px;
   }
+}
+
+.event-organizer {
+  margin-top: 15px;
+  padding: 10px 14px;
+  background: #f7f5ff;
+  border-radius: 10px;
+}
+
+.event-organizer h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #5142a6;
+}
+
+.event-organizer-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.organizer-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #7055ed;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.event-organizer-info strong {
+  font-size: 13px;
+  color: #29233f;
+}
+
+.event-organizer-info p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: #777;
+}
+
+.filters button.active {
+  background: #2563eb;
+  color: white;
+  border-color: #2563eb;
+  font-weight: 600;
+}
+
+.filters button.active:hover {
+  background: #1d4ed8;
+  color: white;
 }

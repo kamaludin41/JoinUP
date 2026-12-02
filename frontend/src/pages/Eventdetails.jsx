@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import "./eventdetails.css";
 import { getEventEmoji } from "../utils/eventEmoji";
 import { EVENT_CATEGORIES } from "../utils/eventCategories";
 
@@ -28,24 +27,6 @@ function getInitialForm(event) {
   };
 }
 
-function formatEventDate(dateString) {
-  if (!dateString) return { day: "", weekday: "" };
-
-  const [year, month, day] = String(dateString)
-    .slice(0, 10)
-    .split("-")
-    .map(Number);
-
-  const date = new Date(year, month - 1, day);
-
-  return {
-    day: date.getDate() + "." + (date.getMonth() + 1),
-    weekday: date.toLocaleDateString("fi-FI", {
-      weekday: "long",
-    }),
-  };
-}
-
 function EventDetails({ event, onBack, token, currentUser }) {
   const [isRegistered, setIsRegistered] = useState(false);
   const [checkingRegistration, setCheckingRegistration] = useState(true);
@@ -58,6 +39,45 @@ function EventDetails({ event, onBack, token, currentUser }) {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const displayEvent = savedEvent || event;
+  const [organizer, setOrganizer] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadOrganizer() {
+      if (!displayEvent?.organizer_id) {
+        setOrganizer(null);
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/users`);
+
+        if (!response.ok) {
+          throw new Error("Järjestäjän tietojen hakeminen epäonnistui.");
+        }
+
+        const users = await response.json();
+
+        const eventOrganizer = users.find(
+          (user) => String(user.id) === String(displayEvent.organizer_id),
+        );
+
+        if (!cancelled) {
+          setOrganizer(eventOrganizer || null);
+        }
+      } catch (error) {
+        console.error(error);
+        if (!cancelled) setOrganizer(null);
+      }
+    }
+
+    loadOrganizer();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [displayEvent?.organizer_id]);
 
   const isPastEvent = displayEvent
     ? new Date(
@@ -96,7 +116,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
 
     async function checkRegistration() {
       setCheckingRegistration(true);
-      setIsRegistered(false);
+
       if (!event?.id || !token || !currentUser?.id) {
         setIsRegistered(false);
         setCheckingRegistration(false);
@@ -290,50 +310,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
     }
   }
 
-  async function handleSave(e) {
-    e.preventDefault();
-
-    if (!event?.id || loading) return;
-
-    setLoading(true);
-    setMessage("");
-
-    try {
-      if (!token) {
-        throw new Error("Kirjaudu ensin sisään.");
-      }
-
-      const response = await fetch(`${API_URL}/events/${event.id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(form),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Tapahtuman muokkaus epäonnistui.");
-      }
-
-      const updatedEvent = {
-        ...event,
-        ...form,
-      };
-
-      setSavedEvent(updatedEvent);
-      setForm(getInitialForm(updatedEvent));
-      setEditing(false);
-      setMessage("✓ Tapahtuman muokkaus onnistui!");
-    } catch (error) {
-      setMessage(error.message || "Palvelimeen ei saatu yhteyttä.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
+  // Delete event
   function handleDelete() {
     if (!event?.id || loading) return;
     setShowDeleteModal(true);
@@ -399,7 +376,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
         {editing ? (
           <div className="event-edit-wrapper">
             <div className="create-event-heading">
-              <span className="create-event-tag"> MUOKKAA TAPAHTUMAA</span>
+              <span className="create-event-tag">✨ MUOKKAA TAPAHTUMAA</span>
 
               <h1>
                 Muokkaa <span>tapahtumaa</span>
@@ -593,6 +570,23 @@ function EventDetails({ event, onBack, token, currentUser }) {
               <p>📅 Päivämäärä: {displayEvent.date}</p>
               <p>🕒 Aika: {displayEvent.time}</p>
 
+              {organizer && (
+                <div className="event-organizer">
+                  <h3>👤 Tapahtuman järjestäjä</h3>
+
+                  <div className="event-organizer-info">
+                    <div className="organizer-avatar">
+                      {organizer.name?.charAt(0).toUpperCase()}
+                    </div>
+
+                    <div>
+                      <strong>{organizer.name}</strong>
+                      <p>✉️ {organizer.email}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {displayEvent.max_participants != null && (
                 <p>
                   👥 Osallistujia: {displayEvent.participants || 0} /{" "}
@@ -645,13 +639,14 @@ function EventDetails({ event, onBack, token, currentUser }) {
               )}
             </div>
 
+            {/* OWNER ACTIONS */}
             {currentUser &&
               String(event.organizer_id) === String(currentUser.id) && (
                 <div className="event-actions">
                   <button
                     type="button"
                     onClick={() => {
-                      setForm(getInitialForm(event));
+                      setForm(getInitialForm(displayEvent));
                       setMessage("");
                       setEditing(true);
                     }}
@@ -670,6 +665,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
                 </div>
               )}
 
+            {/* DELETE MODAL */}
             {showDeleteModal && (
               <div
                 className="joinup-modal-overlay"
@@ -689,7 +685,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
 
                   <p>
                     Haluatko varmasti poistaa tapahtuman{" "}
-                    <strong>{event.title}</strong>? Tätä toimintoa ei voi
+                    <strong>{displayEvent.title}</strong>? Tätä toimintoa ei voi
                     peruuttaa.
                   </p>
 
@@ -716,6 +712,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
               </div>
             )}
 
+            {/* CANCEL REGISTRATION MODAL */}
             {showCancelModal && (
               <div
                 className="joinup-modal-overlay"
@@ -736,7 +733,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
 
                   <p>
                     Haluatko varmasti perua ilmoittautumisesi tapahtumaan{" "}
-                    <strong>{event.title}</strong>?
+                    <strong>{displayEvent.title}</strong>?
                   </p>
 
                   <div className="joinup-modal-actions">

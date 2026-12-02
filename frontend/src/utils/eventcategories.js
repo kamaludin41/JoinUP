@@ -1,3 +1,4 @@
+
 export const EVENT_CATEGORIES = [
   {
     name: "Urheilu",
@@ -32,28 +33,21 @@ export const EVENT_CATEGORIES = [
       "Muu peli",
     ],
   },
-  {
-    name: "Tekoäly",
-    icon: "🤖",
-    subcategories: [
-      "AI-työpaja",
-      "AI-projektit",
-      "AI-opiskelu",
-      "Koneoppiminen",
-      "Muu tekoäly",
-    ],
-  },
-  {
-    name: "Teknologia",
-    icon: "💻",
-    subcategories: [
-      "Ohjelmointi",
-      "Robotiikka",
-      "Web-kehitys",
-      "Teknologiakerho",
-      "Muu teknologia",
-    ],
-  },
+ {
+  name: "AI & Teknologia",
+  icon: "🤖",
+  subcategories: [
+    "AI-työpaja",
+    "AI-projektit",
+    "AI-opiskelu",
+    "Koneoppiminen",
+    "Ohjelmointi",
+    "Robotiikka",
+    "Web-kehitys",
+    "Teknologiakerho",
+    "Muu AI ja teknologia",
+  ],
+},
   {
     name: "Opiskelu",
     icon: "📚",
@@ -95,7 +89,6 @@ export function getMainCategory(event) {
   const category = (event?.category || "").trim();
   const subcategory = (event?.subcategory || "").trim();
 
-  // Sports and fitness activities belong to Urheilu
   const sportsActivities = [
     "Urheilu",
     "Liikunta",
@@ -123,7 +116,6 @@ export function getMainCategory(event) {
     return "Urheilu";
   }
 
-  // Check main category
   const directCategory = EVENT_CATEGORIES.find(
     (item) => item.name === category
   );
@@ -132,11 +124,18 @@ export function getMainCategory(event) {
     return directCategory.name;
   }
 
-  // Check subcategory
   const foundCategory = EVENT_CATEGORIES.find(
-    (item) => item.subcategories.includes(category) ||
-              item.subcategories.includes(subcategory)
+    (item) =>
+      item.subcategories.includes(category) ||
+      item.subcategories.includes(subcategory)
   );
+
+  // Support older AI and technology events
+  if (
+    ["Tekoäly", "Teknologia"].includes(category)
+  ) {
+    return "AI & Teknologia";
+  }
 
   return foundCategory?.name || category;
 }
