@@ -1,3 +1,5 @@
+import { EVENT_CATEGORIES, getMainCategory } from "./eventcategories.js";
+
 const eventEmojiRules = [
   // Jalkapallo
   [/\b(jalkapallo|football|soccer)\b/, "⚽"],
@@ -6,7 +8,7 @@ const eventEmojiRules = [
   [/\b(koripallo|basketball)\b/, "🏀"],
   [/\b(lentopallo|volleyball)\b/, "🏐"],
   [/\b(jääkiekko|ice hockey|hockey)\b/, "🏒"],
-  [/\b(tennis|tennis)\b/, "🎾"],
+  [/\b(tennis)\b/, "🎾"],
   [/\b(sulkapallo|badminton)\b/, "🏸"],
   [/\b(juoksu|lenkki|running|jogging)\b/, "🏃"],
   [/\b(kuntosali|gym|fitness|treeni|workout)\b/, "🏋️"],
@@ -52,25 +54,29 @@ const eventEmojiRules = [
   [/\b(jooga|yoga)\b/, "🧘"],
   [/\b(meditaatio|meditation|mindfulness)\b/, "🧘"],
   [/\b(sauna|saunailta)\b/, "🧖"],
-  [/\b(retkeily|vaellus|hiking|hike)\b/, "🥾"],
+  [/\b(retkeily|vaellus|hiking|hike|retket)\b/, "🥾"],
   [/\b(matkailu|matka|travel|trip)\b/, "✈️"],
   [/\b(uiminen|uinti|swimming|pool)\b/, "🏊"],
 
-  // Teknologia ja tapaamiset
-  [/\b(teknologia|technology|tech|koodaus|coding|programming)\b/, "💻"],
+  // AI & Teknologia
+  [/\b(ai|tekoäly|artificial intelligence|teknologia|technology|tech|koodaus|coding|programming|robotiikka|robotics)\b/, "💡"],
+
+  // Tapaamiset
   [/\b(tapaaminen|tutustuminen|meetup|ystävät|friends)\b/, "🤝"],
-  [/\b(vapaa-aika|leisure|harrastus|hobby)\b/, "🌟"],
 ];
 
 export function getEventEmoji(event = {}) {
-  // Käyttäjän itse valitsema emoji säilytetään.
+  // Keep manually selected emoji
   if (event.emoji && event.emoji !== "🎉") {
     return event.emoji;
   }
 
-  // Muutetaan teksti pieniksi kirjaimiksi ja
-  // poistetaan ylimääräiset välilyönnit.
-  const eventText = [event.title, event.category, event.description]
+  // Check event title, subcategory and description first
+  const eventText = [
+    event.title,
+    event.subcategory,
+    event.description,
+  ]
     .filter(Boolean)
     .join(" ")
     .toLowerCase()
@@ -78,8 +84,19 @@ export function getEventEmoji(event = {}) {
     .replace(/\s+/g, " ");
 
   const matchingRule = eventEmojiRules.find(([pattern]) =>
-    pattern.test(eventText),
+    pattern.test(eventText)
   );
 
-  return matchingRule ? matchingRule[1] : "🎉";
+  if (matchingRule) {
+    return matchingRule[1];
+  }
+
+  // Use the main category's emoji as fallback
+  const mainCategory = getMainCategory(event);
+
+  const category = EVENT_CATEGORIES.find(
+    (item) => item.name === mainCategory
+  );
+
+  return category?.icon || "🎉";
 }

@@ -4,7 +4,7 @@ import multer from "multer";
 import cors from "cors";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { getMainCategory } from "../frontend/src/utils/eventCategories.js";
+import { getMainCategory } from "../frontend/src/utils/eventcategories.js";
 import { fileURLToPath } from "node:url";
 import {
   randomUUID,
@@ -925,6 +925,68 @@ app.put("/api/users/:id", authenticateToken, async (req, res) => {
     });
   }
 });
+
+// Change user password
+app.post("/api/auth/change-password", authenticateToken, async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
+        error: "Täytä kaikki salasanakentät.",
+      });
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        error: "Uuden salasanan pitää olla vähintään 8 merkkiä.",
+      });
+    }
+
+    const users = await readData("users.json");
+
+    const userIndex = users.findIndex(
+      (user) => Number(user.id) === req.user.id
+    );
+
+    if (userIndex === -1) {
+      return res.status(404).json({
+        error: "Käyttäjää ei löydy.",
+      });
+    }
+
+    const user = users[userIndex];
+
+    // Check current password
+    const passwordIsValid = await verifyPassword(
+      currentPassword,
+      user.password_hash
+    );
+
+    if (!passwordIsValid) {
+      return res.status(401).json({
+        error: "Nykyinen salasana on väärä.",
+      });
+    }
+
+    // Save new password securely
+    users[userIndex].password_hash = await hashPassword(newPassword);
+
+    await writeData("users.json", users);
+
+    return res.json({
+      message: "Salasana vaihdettu onnistuneesti!",
+    });
+
+  } catch (error) {
+    console.error("Salasanan vaihtaminen epäonnistui:", error);
+
+    return res.status(500).json({
+      error: "Salasanan vaihtaminen epäonnistui.",
+    });
+  }
+});
+
 
 // Käynnistä palvelin
 async function startServer() {

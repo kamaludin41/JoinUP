@@ -129,12 +129,12 @@
     "id": 34,
     "user_id": 9,
     "event_id": 94,
-    "registered_at": "2026-12-02T11:52:19.352Z"
+    "registered_at": "2026-12-03T11:54:12.420Z"
   },
   {
     "id": 35,
-    "user_id": 9,
-    "event_id": 98,
-    "registered_at": "2026-12-02T11:52:32.751Z"
+    "user_id": 8,
+    "event_id": 103,
+    "registered_at": "2026-12-07T12:41:23.000Z"
   }
 ]

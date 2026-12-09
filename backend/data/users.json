@@ -24,7 +24,7 @@
     "id": 9,
     "name": "Ranjit",
     "email": "bhushalranjit@gmail.com",
-    "password_hash": "5c1510e6b35110cb4515d4f8431340da:2a867016d3d1a53c4d26594057dfd29ada6892c5f25fa2d8a09571377c364bd6e690dbf8bf407d249b7d6c398e6bccedcafabb2317c73af6a03b976d46fceabd",
+    "password_hash": "292a8c1ea02b67db48a722e1f5b073a7:e4a43f82f9523eff6008223b1430e69d7733a5d31ccf9a1aeca7321e269d0860aeb38beca273c597e64dc6bd74adaa4807190627f56b7b523944350e83694597",
     "interests": ""
   },
   {
@@ -32,6 +32,13 @@
     "name": "ankit",
     "email": "ankitjr@example.com",
     "password_hash": "0536ec8f4f7710a2c697b467f6ded70a:d489cf6c56522896492f32cfab4de4a46e7971a9f2231d2e028cfb68dac110cad925451de2913442ac928e76c871ecaf094709325aa03cfc9d3a5237aafcc16a",
+    "interests": ""
+  },
+  {
+    "id": 11,
+    "name": "jaems",
+    "email": "jaems@gmail.com",
+    "password_hash": "d8bd92430b73aa8a46850fd6fe74901c:9afba38749278da02a17dd84391b418ec4a9296f2855138cd45e460e44037093c7334ebdd7f295cfbc6a3bd27e132428bf407d95512848301cd327d3a8d2d904",
     "interests": ""
   }
 ]

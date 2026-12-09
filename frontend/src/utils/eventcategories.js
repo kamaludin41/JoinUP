@@ -1,3 +1,4 @@
+
 export const EVENT_CATEGORIES = [
   {
     name: "Urheilu",
@@ -34,7 +35,7 @@ export const EVENT_CATEGORIES = [
   },
   {
     name: "AI & Teknologia",
-    icon: "🤖",
+    icon: "💡",
     subcategories: [
       "AI-työpaja",
       "AI-projektit",
@@ -59,30 +60,25 @@ export const EVENT_CATEGORIES = [
     ],
   },
   {
-    name: "Viihde",
-    icon: "🎬",
-    subcategories: [
-      "Elokuvat",
-      "Musiikki",
-      "Konsertit",
-      "Kulttuuri",
-      "Muu viihde",
-    ],
-  },
-  {
     name: "Vapaa-aika",
-    icon: "🎉",
+    icon: "🎵",
     subcategories: [
       "Kahvittelu",
       "Retket",
       "Ystävät",
       "Tapaamiset",
       "Harrastukset",
+      "Elokuvat",
+      "Musiikki",
+      "Konsertit",
+      "Kulttuuri",
+      "Muu viihde",
       "Muu vapaa-aika",
     ],
   },
 ];
 
+// Normalize text for reliable category matching
 export function normalizeText(text) {
   return String(text || "")
     .toLowerCase()
@@ -97,10 +93,12 @@ export function normalizeText(text) {
     .replace(/\s+/g, " ");
 }
 
+// Get the main category of an event
 export function getMainCategory(event) {
   const category = normalizeText(event?.category);
   const subcategory = normalizeText(event?.subcategory);
 
+  // Handle sports and sports subcategories
   const sports = EVENT_CATEGORIES.find(
     (item) => item.name === "Urheilu"
   );
@@ -117,6 +115,26 @@ export function getMainCategory(event) {
     return "Urheilu";
   }
 
+  // Handle old Viihde category
+  if (category === "viihde") {
+    return "Vapaa-aika";
+  }
+
+  // Handle old AI and technology category names
+  if (
+    [
+      "tekoaly",
+      "teknologia",
+      "ai",
+      "ai ja teknologia",
+      "ai and teknologia",
+      "ai teknologia",
+    ].includes(category)
+  ) {
+    return "AI & Teknologia";
+  }
+
+  // Check direct main category
   const directCategory = EVENT_CATEGORIES.find(
     (item) => normalizeText(item.name) === category
   );
@@ -125,13 +143,7 @@ export function getMainCategory(event) {
     return directCategory.name;
   }
 
-  // Older event category names
-  if (
-    ["tekoaly", "teknologia", "ai", "ai ja teknologia"].includes(category)
-  ) {
-    return "AI & Teknologia";
-  }
-
+  // Check subcategories
   const foundCategory = EVENT_CATEGORIES.find((item) =>
     item.subcategories.some(
       (sub) =>
@@ -143,6 +155,7 @@ export function getMainCategory(event) {
   return foundCategory?.name || event?.category || "";
 }
 
+// Get event subcategory
 export function getSubcategory(event) {
   return event?.subcategory || "";
 }

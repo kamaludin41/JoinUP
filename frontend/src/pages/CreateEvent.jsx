@@ -1,12 +1,15 @@
 
 import { useState } from "react";
-import { EVENT_CATEGORIES } from "../utils/eventCategories";
+import { EVENT_CATEGORIES } from "../utils/eventcategories";
 
 function CreateEvent({ onCreate, setPage }) {
+  const defaultCategory = "Vapaa-aika";
+
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState("Vapaa-aika");
+  const [category, setCategory] = useState(defaultCategory);
+
   const [subcategory, setSubcategory] = useState(
-    EVENT_CATEGORIES.find((item) => item.name === "Vapaa-aika")
+    EVENT_CATEGORIES.find((item) => item.name === defaultCategory)
       ?.subcategories[0] || ""
   );
 
@@ -22,6 +25,11 @@ function CreateEvent({ onCreate, setPage }) {
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const selectedCategory = EVENT_CATEGORIES.find(
+    (item) => item.name === category
+  );
+
   function handleImageChange(e) {
     const file = e.target.files[0];
 
@@ -42,12 +50,9 @@ function CreateEvent({ onCreate, setPage }) {
     setError("");
   }
 
-  const selectedCategory = EVENT_CATEGORIES.find(
-    (item) => item.name === category
-  );
-
   function handleCategoryChange(e) {
     const newCategory = e.target.value;
+
     setCategory(newCategory);
 
     const newCategoryData = EVENT_CATEGORIES.find(
@@ -78,6 +83,11 @@ function CreateEvent({ onCreate, setPage }) {
 
     if (end <= start) {
       setError("Päättymisajan täytyy olla alkamisajan jälkeen.");
+      return;
+    }
+
+    if (!subcategory) {
+      setError("Valitse alakategoria.");
       return;
     }
 
@@ -199,9 +209,11 @@ function CreateEvent({ onCreate, setPage }) {
             />
           </div>
 
-          {/* LOCATION */}
+          {/* EVENT IMAGE */}
           <div className="form-group">
-            <label htmlFor="event-image">Tapahtuman kansikuva</label>
+            <label htmlFor="event-image">
+              Tapahtuman kansikuva
+            </label>
 
             <input
               id="event-image"
@@ -219,6 +231,8 @@ function CreateEvent({ onCreate, setPage }) {
               </div>
             )}
           </div>
+
+          {/* LOCATION */}
           <div className="form-group">
             <label htmlFor="event-location">
               Paikka

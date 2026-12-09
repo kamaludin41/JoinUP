@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import "./Profile.css";
 
@@ -7,8 +8,17 @@ export default function Profile({ currentUser, token, onUserUpdate }) {
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
   const [message, setMessage] = useState("");
   const [error, setError] = useState(false);
+
+  // Change password states
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState("");
+  const [passwordError, setPasswordError] = useState(false);
 
   useEffect(() => {
     async function loadProfile() {
@@ -45,6 +55,7 @@ export default function Profile({ currentUser, token, onUserUpdate }) {
     loadProfile();
   }, [token]);
 
+  // Save profile
   async function handleSave(e) {
     e.preventDefault();
 
@@ -84,6 +95,59 @@ export default function Profile({ currentUser, token, onUserUpdate }) {
     }
   }
 
+  // Change password
+  async function handleChangePassword(e) {
+    e.preventDefault();
+
+    setPasswordMessage("");
+    setPasswordError(false);
+
+    if (newPassword.length < 8) {
+      setPasswordMessage("Uuden salasanan pitää olla vähintään 8 merkkiä.");
+      setPasswordError(true);
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setPasswordMessage("Uudet salasanat eivät täsmää.");
+      setPasswordError(true);
+      return;
+    }
+
+    setPasswordSaving(true);
+
+    try {
+      const response = await fetch(`${API_URL}/auth/change-password`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Salasanan vaihtaminen epäonnistui.");
+      }
+
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+
+      setPasswordMessage("Salasana vaihdettu onnistuneesti!");
+    } catch (err) {
+      setPasswordMessage(err.message);
+      setPasswordError(true);
+    } finally {
+      setPasswordSaving(false);
+    }
+  }
+
   if (loading) {
     return (
       <main className="page profile-page">
@@ -100,11 +164,13 @@ export default function Profile({ currentUser, token, onUserUpdate }) {
   return (
     <main className="page profile-page">
       <div className="profile-container">
+
         <header className="profile-heading">
           <h1>Oma profiili</h1>
         </header>
 
         <section className="profile-card">
+
           <div className="profile-cover">
             <span>💜</span>
           </div>
@@ -120,7 +186,9 @@ export default function Profile({ currentUser, token, onUserUpdate }) {
             <span className="profile-status">● Aktiivinen</span>
           </div>
 
+          {/* Personal information */}
           <form className="profile-form" onSubmit={handleSave}>
+
             <div className="profile-section-title">
               <h3>Henkilötiedot</h3>
             </div>
@@ -151,10 +219,11 @@ export default function Profile({ currentUser, token, onUserUpdate }) {
             {message && (
               <div
                 className={`profile-message ${
-                  error ? "profile-message-error" : "profile-message-success"
+                  error
+                    ? "profile-message-error"
+                    : "profile-message-success"
                 }`}
                 role="status"
-                aria-live="polite"
               >
                 {message}
               </div>
@@ -165,7 +234,90 @@ export default function Profile({ currentUser, token, onUserUpdate }) {
                 {saving ? "Tallennetaan..." : "Tallenna muutokset"}
               </button>
             </div>
+
           </form>
+
+          {/* Change password */}
+          <form
+            className="profile-form password-section"
+            onSubmit={handleChangePassword}
+          >
+            <div className="profile-section-title">
+              <h3>Vaihda salasana</h3>
+              <p>Voit vaihtaa tilisi salasanan täällä.</p>
+            </div>
+
+            <div className="profile-field">
+              <label htmlFor="current-password">
+                Nykyinen salasana
+              </label>
+              <input
+                id="current-password"
+                type="password"
+                placeholder="Kirjoita nykyinen salasana"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </div>
+
+            <div className="profile-field">
+              <label htmlFor="new-password">
+                Uusi salasana
+              </label>
+              <input
+                id="new-password"
+                type="password"
+                placeholder="Kirjoita uusi salasana"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                autoComplete="new-password"
+                minLength={8}
+                required
+              />
+              <small>Vähintään 8 merkkiä.</small>
+            </div>
+
+            <div className="profile-field">
+              <label htmlFor="confirm-password">
+                Vahvista uusi salasana
+              </label>
+              <input
+                id="confirm-password"
+                type="password"
+                placeholder="Kirjoita uusi salasana uudelleen"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                autoComplete="new-password"
+                required
+              />
+            </div>
+
+            {passwordMessage && (
+              <div
+                className={`profile-message ${
+                  passwordError
+                    ? "profile-message-error"
+                    : "profile-message-success"
+                }`}
+                role="status"
+                aria-live="polite"
+              >
+                {passwordMessage}
+              </div>
+            )}
+
+            <div className="profile-actions">
+              <button type="submit" disabled={passwordSaving}>
+                {passwordSaving
+                  ? "Vaihdetaan..."
+                  : "Vaihda salasana"}
+              </button>
+            </div>
+
+          </form>
+
         </section>
       </div>
     </main>

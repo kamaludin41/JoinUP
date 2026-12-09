@@ -1,13 +1,31 @@
 import { useState, useEffect } from "react";
 import { getEventEmoji } from "../utils/eventEmoji";
-import { EVENT_CATEGORIES } from "../utils/eventCategories";
+import "./eventphoto.css";
+import { EVENT_CATEGORIES } from "../utils/eventcategories";
 
 const API_URL = "http://localhost:3001/api";
+const BACKEND_URL = "http://localhost:3001";
+
+// Get the event image URL
+function getEventImageUrl(event) {
+  const image =
+    event?.image || event?.image_url || event?.imageUrl || "";
+
+  if (!image) return "";
+
+  if (image.startsWith("http://") || image.startsWith("https://")) {
+    return image;
+  }
+
+  return `${BACKEND_URL}${image.startsWith("/") ? "" : "/"}${image}`;
+}
 
 function getInitialForm(event) {
   const category = event?.category || "Vapaa-aika";
 
-  const categoryData = EVENT_CATEGORIES.find((item) => item.name === category);
+  const categoryData = EVENT_CATEGORIES.find(
+    (item) => item.name === category
+  );
 
   const subcategory =
     event?.subcategory ||
@@ -37,10 +55,18 @@ function EventDetails({ event, onBack, token, currentUser }) {
   const [form, setForm] = useState(() => getInitialForm(event));
   const [savedEvent, setSavedEvent] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [organizer, setOrganizer] = useState(null);
+  const [imageFailed, setImageFailed] = useState(false);
 
   const displayEvent = savedEvent || event;
-  const [organizer, setOrganizer] = useState(null);
+  const imageUrl = getEventImageUrl(displayEvent);
 
+  // Reset image error when the selected event changes
+  useEffect(() => {
+    setImageFailed(false);
+  }, [imageUrl]);
+
+  // Load organizer information
   useEffect(() => {
     let cancelled = false;
 
@@ -60,7 +86,8 @@ function EventDetails({ event, onBack, token, currentUser }) {
         const users = await response.json();
 
         const eventOrganizer = users.find(
-          (user) => String(user.id) === String(displayEvent.organizer_id),
+          (user) =>
+            String(user.id) === String(displayEvent.organizer_id)
         );
 
         if (!cancelled) {
@@ -68,7 +95,10 @@ function EventDetails({ event, onBack, token, currentUser }) {
         }
       } catch (error) {
         console.error(error);
-        if (!cancelled) setOrganizer(null);
+
+        if (!cancelled) {
+          setOrganizer(null);
+        }
       }
     }
 
@@ -82,15 +112,16 @@ function EventDetails({ event, onBack, token, currentUser }) {
   const isPastEvent = displayEvent
     ? new Date(
         `${String(displayEvent.date).slice(0, 10)}T${String(
-          displayEvent.time || "00:00",
-        ).slice(0, 5)}:00`,
+          displayEvent.time || "00:00"
+        ).slice(0, 5)}:00`
       ).getTime() <= Date.now()
     : false;
 
   const selectedCategory = EVENT_CATEGORIES.find(
-    (item) => item.name === form.category,
+    (item) => item.name === form.category
   );
 
+  // Clear success messages
   useEffect(() => {
     if (!message || !message.includes("onnist")) return;
 
@@ -101,6 +132,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
     return () => clearTimeout(timer);
   }, [message]);
 
+  // Reset form when event changes
   useEffect(() => {
     setForm(getInitialForm(event));
     setSavedEvent(null);
@@ -131,7 +163,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
             headers: {
               Authorization: `Bearer ${token}`,
             },
-          },
+          }
         );
 
         if (!response.ok) {
@@ -175,7 +207,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
     const newCategory = e.target.value;
 
     const categoryData = EVENT_CATEGORIES.find(
-      (item) => item.name === newCategory,
+      (item) => item.name === newCategory
     );
 
     setForm((previous) => ({
@@ -199,13 +231,16 @@ function EventDetails({ event, onBack, token, currentUser }) {
         throw new Error("Kirjaudu sisään ilmoittautuaksesi.");
       }
 
-      const response = await fetch(`${API_URL}/events/${event.id}/register`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await fetch(
+        `${API_URL}/events/${event.id}/register`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
 
       const data = await response.json();
 
@@ -239,19 +274,22 @@ function EventDetails({ event, onBack, token, currentUser }) {
     setMessage("");
 
     try {
-      const response = await fetch(`${API_URL}/events/${event.id}/register`, {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await fetch(
+        `${API_URL}/events/${event.id}/register`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
 
       const data = await response.json();
 
       if (!response.ok) {
         throw new Error(
-          data.error || "Ilmoittautumisen peruminen epäonnistui.",
+          data.error || "Ilmoittautumisen peruminen epäonnistui."
         );
       }
 
@@ -279,19 +317,24 @@ function EventDetails({ event, onBack, token, currentUser }) {
         throw new Error("Kirjaudu ensin sisään.");
       }
 
-      const response = await fetch(`${API_URL}/events/${event.id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(form),
-      });
+      const response = await fetch(
+        `${API_URL}/events/${event.id}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(form),
+        }
+      );
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Tapahtuman muokkaus epäonnistui.");
+        throw new Error(
+          data.error || "Tapahtuman muokkaus epäonnistui."
+        );
       }
 
       const updatedEvent = {
@@ -313,6 +356,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
   // Delete event
   function handleDelete() {
     if (!event?.id || loading) return;
+
     setShowDeleteModal(true);
   }
 
@@ -323,17 +367,22 @@ function EventDetails({ event, onBack, token, currentUser }) {
     setMessage("");
 
     try {
-      const response = await fetch(`${API_URL}/events/${event.id}`, {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await fetch(
+        `${API_URL}/events/${event.id}`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Tapahtuman poistaminen epäonnistui.");
+        throw new Error(
+          data.error || "Tapahtuman poistaminen epäonnistui."
+        );
       }
 
       setShowDeleteModal(false);
@@ -357,7 +406,11 @@ function EventDetails({ event, onBack, token, currentUser }) {
         <div className="event-details-container">
           <p>Tapahtumaa ei löytynyt.</p>
 
-          <button type="button" className="event-back-button" onClick={onBack}>
+          <button
+            type="button"
+            className="event-back-button"
+            onClick={onBack}
+          >
             ← Takaisin tapahtumiin
           </button>
         </div>
@@ -368,15 +421,22 @@ function EventDetails({ event, onBack, token, currentUser }) {
   return (
     <main className="event-details-page">
       <div className="event-details-container">
+
         {/* BACK BUTTON */}
-        <button type="button" className="event-back-button" onClick={onBack}>
+        <button
+          type="button"
+          className="event-back-button"
+          onClick={onBack}
+        >
           ← Takaisin
         </button>
 
         {editing ? (
           <div className="event-edit-wrapper">
             <div className="create-event-heading">
-              <span className="create-event-tag">✨ MUOKKAA TAPAHTUMAA</span>
+              <span className="create-event-tag">
+                ✨ MUOKKAA TAPAHTUMAA
+              </span>
 
               <h1>
                 Muokkaa <span>tapahtumaa</span>
@@ -385,7 +445,10 @@ function EventDetails({ event, onBack, token, currentUser }) {
               <p>Päivitä tapahtumasi tiedot helposti.</p>
             </div>
 
-            <form className="event-form event-edit-form" onSubmit={handleSave}>
+            <form
+              className="event-form event-edit-form"
+              onSubmit={handleSave}
+            >
               <div className="form-section-title">
                 <div className="form-icon">📅</div>
 
@@ -537,6 +600,7 @@ function EventDetails({ event, onBack, token, currentUser }) {
           </div>
         ) : (
           <div className="details-card event-view-card">
+
             {message && (
               <div
                 className={`event-toast ${
@@ -554,11 +618,25 @@ function EventDetails({ event, onBack, token, currentUser }) {
               </div>
             )}
 
-            <div className="event-emoji">{getEventEmoji(displayEvent)}</div>
+            {/* EVENT IMAGE */}
+            <div className="event-details-photo">
+              {imageUrl && !imageFailed ? (
+                <img
+                  src={imageUrl}
+                  alt={displayEvent.title || "Tapahtumakuva"}
+                  onError={() => setImageFailed(true)}
+                />
+              ) : (
+                <div className="event-details-emoji">
+                  {getEventEmoji(displayEvent)}
+                </div>
+              )}
+            </div>
 
             <span className="category">
               {displayEvent.category}
-              {displayEvent.subcategory && ` · ${displayEvent.subcategory}`}
+              {displayEvent.subcategory &&
+                ` · ${displayEvent.subcategory}`}
             </span>
 
             <h1>{displayEvent.title}</h1>
@@ -624,7 +702,9 @@ function EventDetails({ event, onBack, token, currentUser }) {
                     }}
                     disabled={loading}
                   >
-                    {loading ? "Perutaan..." : "Peru ilmoittautuminen"}
+                    {loading
+                      ? "Perutaan..."
+                      : "Peru ilmoittautuminen"}
                   </button>
                 </>
               ) : (
@@ -634,7 +714,9 @@ function EventDetails({ event, onBack, token, currentUser }) {
                   onClick={handleRegister}
                   disabled={loading}
                 >
-                  {loading ? "Ilmoittaudutaan..." : "Ilmoittaudu tapahtumaan"}
+                  {loading
+                    ? "Ilmoittaudutaan..."
+                    : "Ilmoittaudu tapahtumaan"}
                 </button>
               )}
             </div>
@@ -685,8 +767,8 @@ function EventDetails({ event, onBack, token, currentUser }) {
 
                   <p>
                     Haluatko varmasti poistaa tapahtuman{" "}
-                    <strong>{displayEvent.title}</strong>? Tätä toimintoa ei voi
-                    peruuttaa.
+                    <strong>{displayEvent.title}</strong>? Tätä toimintoa ei
+                    voi peruuttaa.
                   </p>
 
                   <div className="joinup-modal-actions">
@@ -729,7 +811,9 @@ function EventDetails({ event, onBack, token, currentUser }) {
                 >
                   <div className="joinup-modal-icon">✕</div>
 
-                  <h2 id="cancel-modal-title">Peru ilmoittautuminen?</h2>
+                  <h2 id="cancel-modal-title">
+                    Peru ilmoittautuminen?
+                  </h2>
 
                   <p>
                     Haluatko varmasti perua ilmoittautumisesi tapahtumaan{" "}

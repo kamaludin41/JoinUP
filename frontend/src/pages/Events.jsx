@@ -1,5 +1,6 @@
 
 import { useMemo, useEffect } from "react";
+
 import EventCard from "../components/EventCard";
 import SearchBar from "../components/SearchBar";
 

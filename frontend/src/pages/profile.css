@@ -295,3 +295,14 @@
     padding: 20px;
   }
 }
+.password-section {
+  border-top: 1px solid #eeeaf4;
+}
+
+.password-section .profile-section-title {
+  margin-bottom: 25px;
+}
+
+.password-section .profile-actions {
+  margin-top: 28px;
+}
