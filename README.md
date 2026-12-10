@@ -18,7 +18,7 @@ JoinUP on verkkosovellus, joka auttaa opiskelijoita ja nuoria aikuisia löytäm�
 
 ### Projektiryhmän jäsenet
 
-- Ranjit Bhushal
+- Ranjit 
 - Kamal
 - Renato
 
