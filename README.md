@@ -122,21 +122,32 @@ Tapahtumien kuvat tallennetaan backendin `uploads`-kansioon.
 
 ## 5. Backendin API-rajapinnat
 
-Frontend ja backend kommunikoivat API-rajapintojen avulla.
+## 5. Backendin API-rajapinnat
 
-Tärkeimmät API-reitit:
+Frontend ja backend kommunikoivat API-rajapintojen avulla. Frontend lähettää pyyntöjä backendille, joka käsittelee ne ja palauttaa vastauksen JSON-muodossa.
 
-| Menetelmä | API-reitti | Tarkoitus |
-|---|---|---|
-| POST | `/api/auth/register` | Rekisteröityminen |
-| POST | `/api/auth/login` | Kirjautuminen |
-| GET | `/api/events` | Tapahtumien hakeminen |
-| POST | `/api/events` | Tapahtuman luominen |
-| PUT | `/api/events/:id` | Tapahtuman muokkaaminen |
-| DELETE | `/api/events/:id` | Tapahtuman poistaminen |
-| POST | `/api/events/:id/register` | Tapahtumaan ilmoittautuminen |
+Backendissä on yhteensä 16 API-reittiä:
 
-Kirjautumista vaativissa toiminnoissa käytetään JWT-tokenia käyttäjän tunnistamiseen.
+| Nro | HTTP-metodi | API-reitti | Tarkoitus |
+|---|---|---|---|
+| 1 | POST | `/api/auth/register` | Uuden käyttäjän rekisteröinti |
+| 2 | POST | `/api/auth/login` | Käyttäjän kirjautuminen |
+| 3 | GET | `/api/users` | Kaikkien käyttäjien hakeminen |
+| 4 | GET | `/api/registrations` | Kaikkien ilmoittautumisten hakeminen |
+| 5 | GET | `/api/my-registrations` | Kirjautuneen käyttäjän ilmoittautumisten hakeminen |
+| 6 | GET | `/api/events` | Tulevien tapahtumien hakeminen |
+| 7 | GET | `/api/events/:category` | Tapahtumien hakeminen kategorian mukaan |
+| 8 | GET | `/api/auth/me` | Kirjautuneen käyttäjän tietojen hakeminen |
+| 9 | POST | `/api/events` | Uuden tapahtuman luominen |
+| 10 | PUT | `/api/events/:id` | Tapahtuman muokkaaminen |
+| 11 | DELETE | `/api/events/:id` | Tapahtuman poistaminen |
+| 12 | GET | `/api/events/:id/registration` | Tapahtumaan ilmoittautumisen tarkistaminen |
+| 13 | POST | `/api/events/:id/register` | Tapahtumaan ilmoittautuminen |
+| 14 | DELETE | `/api/events/:id/register` | Tapahtumasta ilmoittautumisen peruuttaminen |
+| 15 | PUT | `/api/users/:id` | Käyttäjän omien tietojen päivittäminen |
+| 16 | POST | `/api/auth/change-password` | Salasanan vaihtaminen |
+
+Osa API-reiteistä vaatii kirjautumisen. Kirjautuminen tarkistetaan JWT-tokenin avulla. Backend tarkistaa myös käyttäjän oikeudet esimerkiksi tapahtuman muokkaamisen ja poistamisen yhteydessä.
 
 ## 6. Tärkeät tekniset ratkaisut
 
