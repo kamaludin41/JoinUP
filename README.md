@@ -135,6 +135,31 @@ Backendin tärkeimpiä tehtäviä ovat:
 - Profiilitietojen päivittäminen.
 - Salasanan vaihtaminen.
 
+  ## 5. Backendin API-rajapinnat
+
+Frontend ja backend kommunikoivat API-rajapintojen avulla. Backend käyttää Expressiä pyyntöjen käsittelyyn.
+
+| Menetelmä | API-reitti | Tarkoitus |
+|---|---|---|
+| POST | `/api/auth/register` | Käyttäjän rekisteröityminen |
+| POST | `/api/auth/login` | Käyttäjän kirjautuminen |
+| GET | `/api/auth/me` | Käyttäjän tietojen hakeminen |
+| POST | `/api/auth/change-password` | Salasanan vaihtaminen |
+| GET | `/api/users` | Käyttäjien hakeminen |
+| PUT | `/api/users/:id` | Profiilin päivittäminen |
+| GET | `/api/events` | Tulevien tapahtumien hakeminen |
+| GET | `/api/events/:category` | Tapahtumien hakeminen kategorian mukaan |
+| POST | `/api/events` | Uuden tapahtuman luominen |
+| PUT | `/api/events/:id` | Tapahtuman muokkaaminen |
+| DELETE | `/api/events/:id` | Tapahtuman poistaminen |
+| GET | `/api/registrations` | Ilmoittautumisten hakeminen |
+| GET | `/api/my-registrations` | Omien ilmoittautumisten hakeminen |
+| GET | `/api/events/:id/registration` | Ilmoittautumisen tarkistaminen |
+| POST | `/api/events/:id/register` | Tapahtumaan ilmoittautuminen |
+| DELETE | `/api/events/:id/register` | Ilmoittautumisen peruuttaminen |
+
+Kirjautumista vaativissa reiteissä käytetään JWT-tokenia. Backend tarkistaa käyttäjän tunnistautumisen ja käyttöoikeudet ennen toiminnon suorittamista. Vastaukset palautetaan JSON-muodossa.
+
 Kirjautumista vaativissa toiminnoissa käytetään JWT-tunnistautumista. Käyttäjän oikeudet tarkistetaan ennen suojattujen toimintojen suorittamista.
 
 ## 6. Tärkeät tekniset ratkaisut
