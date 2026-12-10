@@ -204,10 +204,6 @@ Tällä hetkellä sovellus toimii paikallisesti omalla tietokoneella. Sitä ei o
 
 Tulevaisuudessa sovellus voidaan julkaista esimerkiksi Microsoft Azuressa. Julkaisun jälkeen dokumentaatioon lisätään sovelluksen verkko-osoite ja julkaisun käynnistämis- ja päivitysohjeet.
 
-## 9. Dokumentaation päivittäminen
-
-Dokumentaatiota päivitetään projektin aikana. Ennen lopullista palautusta tarkistetaan, että dokumentaatio vastaa sovelluksen todellista toteutusta ja että toinen kehittäjä pystyy asentamaan ja käynnistämään sovelluksen ohjeiden avulla.
-
 ## GitHub
 
 https://github.com/kamaludin41/JoinUP
