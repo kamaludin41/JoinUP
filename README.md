@@ -119,23 +119,8 @@ Tapahtumien kuvat tallennetaan backendin `uploads`-kansioon.
 5. Backend palauttaa vastauksen frontendille.
 6. Frontend näyttää tiedot käyttäjälle.
 
+
 ## 5. Backendin API-rajapinnat
-
-Frontend ja backend kommunikoivat API-rajapintojen avulla.
-
-Backendin tärkeimpiä tehtäviä ovat:
-
-- Tapahtumien hakeminen.
-- Uusien tapahtumien luominen.
-- Tapahtumien muokkaaminen ja poistaminen.
-- Käyttäjien rekisteröityminen ja kirjautuminen.
-- Tapahtumiin ilmoittautuminen.
-- Ilmoittautumisen peruuttaminen.
-- Omien ilmoittautumisten hakeminen.
-- Profiilitietojen päivittäminen.
-- Salasanan vaihtaminen.
-
-  ## 5. Backendin API-rajapinnat
 
 Frontend ja backend kommunikoivat API-rajapintojen avulla. Backend käyttää Expressiä pyyntöjen käsittelyyn.
 
